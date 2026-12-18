@@ -1,5 +1,21 @@
 # PSA NAC CN Wave 4 & ESP32-S3 Toolkit (`Windows` / `macOS`)
 
+## 🙏 参考项目 & 特别感谢
+
+本工具箱站在巨人的肩膀上，向以下开源项目致敬：
+
+| 项目 | 作者 | 本工具箱借鉴之处 |
+| :--- | :--- | :--- |
+| [nac_unchained](https://github.com/Omelnyk55/nac_unchained) | [@Omelnyk55](https://github.com/Omelnyk55) | 8 大 NAC 功能模块的移植参考（全屏、无线、仪表投屏、触控、精简、主题等） |
+| [arduino-psa-nac_rcc_cirocco](https://github.com/ludwig-v/arduino-psa-nac_rcc_cirocco) | [@ludwig-v](https://github.com/ludwig-v) | NAC 修改与配置思路，开启车机 WiFi 的方法 |
+| [open-my-nac](https://github.com/ludwig-v/open-my-nac) | [@ludwig-v](https://github.com/ludwig-v) | ESP32-S3 解锁固件，一键开启车机 SSH |
+
+同时特别感谢国内各位大神在拆解、逆向、调试过程中给予的无私帮助与指点，很多关键的坑都是靠大佬们的经验填平的。
+
+> 感谢开源社区的无私分享。本工具箱仅供个人学习与自有车辆调整使用，商用请遵循各上游项目的开源协议。
+
+---
+
 独立的跨平台桌面与命令行一体化工具（原 `pas-carplay` 与 `pas-carplay-port` 均保持未动）：
 
 1. **ESP32-S3 (`open-my-nac`) 解锁刷录**：内置 6 个离线烧录镜像（`Wave 2/3/4 default`、`aio2`、`wave1`），支持 Windows (`COMx`) 与 macOS (`/dev/cu.*`) USB 串口自动打分识别、烧录与整片擦除。
