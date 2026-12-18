@@ -1,0 +1,15 @@
+[Unit]
+Description=NAC CN Wave 4 06 CarPlay Instrument Cluster Display
+ConditionPathExists=!/run/prohibit_service_start
+Wants=nac-cluster-cpdec.service
+After=dlt.service nac-cluster-cpdec.service
+
+[Service]
+ExecStart=/bin/sh -c 'until test -x /opt/nac-cluster-map/cluster-run.sh; do usleep 100000; done; exec /bin/sh /opt/nac-cluster-map/cluster-run.sh display /opt/nac-cluster-map'
+TimeoutStopSec=10
+StandardOutput=null
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

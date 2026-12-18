@@ -1,0 +1,51 @@
+name: Build Desktop Toolkit (Windows & macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  test-and-build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact_name: NAC-Toolkit-Windows
+            dist_path: dist/NAC-Toolkit
+          - os: macos-latest
+            artifact_name: NAC-Toolkit-macOS
+            dist_path: dist/NAC-Toolkit-macOS.dmg
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-gui.txt pyinstaller
+
+      - name: Run unit tests & offline checks
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m unittest discover -s tests -v
+          python main.py --validate-payload
+
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/build_win.ps1
+
+      - name: Build macOS
+        if: runner.os == 'macOS'
+        run: bash ./packaging/build_mac.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.dist_path }}

@@ -1,0 +1,59 @@
+[
+  {
+    "path": "usr/lib/udev/rules.d/60-persistent-touchscreen.rules",
+    "permissions": "preserve",
+    "before": "4f41711d568f428627ba2cefb4040305eb727275327b6973a2d7cfe0703b3cbe",
+    "after": "4f41711d568f428627ba2cefb4040305eb727275327b6973a2d7cfe0703b3cbe",
+    "guard": true
+  },
+  {
+    "path": "usr/bin/ovip-sys-framerate-reduction.sh",
+    "permissions": "preserve",
+    "before": "a92238a13c6d4578001ded6ec6de947763ddb12e66774ffd06e3181cf777437b",
+    "after": "0a4ea690aee2ba68a53a6f536a75ebb2049e84f72d83625edad5b09caa4f3bc9",
+    "size": 1779,
+    "encoding": "utf-8",
+    "edits": [
+      [
+        327,
+        345,
+        "  newFramerate=\"1\""
+      ]
+    ]
+  },
+  {
+    "path": "opt/nac-speed-touch/nacu05-touchd",
+    "permissions": "755",
+    "before": "absent",
+    "after": "cfea5af8057a8f90ced43a581a553876325afa1c1c51dde888323e4d7f20415a",
+    "helper": "nacu05-touchd"
+  },
+  {
+    "path": "opt/nac-speed-touch/touchd-run.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "55e4d75195f5a305f207a55ff2603f35136536e8fd9369ecba2316395fc95d3d",
+    "helper": "touchd-run.sh"
+  },
+  {
+    "path": "opt/nac-speed-touch/config",
+    "permissions": "644",
+    "before": "absent",
+    "after": "23726e0630051b33a7064d0169ae771359dcc150b1b96f2a955fd5a5bf111405",
+    "helper": "config"
+  },
+  {
+    "path": "etc/udev/rules.d/61-nacu-fasttouch.rules",
+    "permissions": "644",
+    "before": "absent",
+    "after": "d10c8debc8a2fb46ca2c5a320befd56898017b48e77f7c894e4fbdca6fff2427",
+    "helper": "61-nacu-fasttouch.rules"
+  },
+  {
+    "path": "etc/systemd/system/nac-speed-touch.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "97dfa41177e2ad4576c351dfea90d1b99d099595c851859a8663f00a8705a853",
+    "helper": "nac-speed-touch.service"
+  }
+]

@@ -1,0 +1,2 @@
+# Prioritize the NACU Fast Touch uinput relay for /dev/input/localgestures0.
+KERNEL=="event*", ATTRS{name}=="NACU Fast Touch", SYMLINK+="input/localgestures0", OPTIONS+="link_priority=10"

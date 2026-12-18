@@ -1,0 +1,93 @@
+[
+  {
+    "path": "usr/bin/ovip/Vehicle/parkaid",
+    "permissions": "preserve",
+    "before": "72163b4c0d08b01fe5567fa850f354e49cdcdf0a229ff7106dfd01bffe971eb7",
+    "after": "72163b4c0d08b01fe5567fa850f354e49cdcdf0a229ff7106dfd01bffe971eb7",
+    "guard": true
+  },
+  {
+    "path": "usr/lib/ovip/Vehicle/libVP1.so",
+    "permissions": "preserve",
+    "before": "d5488b0ba6f5d8d91c836f312dc009a8b7571a96153990f3b88d0cdc60e82f7d",
+    "after": "d5488b0ba6f5d8d91c836f312dc009a8b7571a96153990f3b88d0cdc60e82f7d",
+    "guard": true
+  },
+  {
+    "path": "usr/lib/ovip/Vehicle/libvpcore_g2P.so",
+    "permissions": "preserve",
+    "before": "1200ff33dfd9b1a8a3e980f582cc9b70d5f1c9d623a28d467500e428711ddc5a",
+    "after": "1200ff33dfd9b1a8a3e980f582cc9b70d5f1c9d623a28d467500e428711ddc5a",
+    "guard": true
+  },
+  {
+    "path": "usr/lib/ovip/Vehicle/libvpcore_g1N.so",
+    "permissions": "preserve",
+    "before": "2b100689e47d07dbca6b3ff34bf9445a5972c168cfba5aeb40e396376d65bea9",
+    "after": "2b100689e47d07dbca6b3ff34bf9445a5972c168cfba5aeb40e396376d65bea9",
+    "guard": true
+  },
+  {
+    "path": "usr/lib/ovip/Vehicle/libvpcore_g2N.so",
+    "permissions": "preserve",
+    "before": "b655688d0f3767395388b41da9f3dfb26ac3f3edae0ae644b2c22c6d1d8c5790",
+    "after": "b655688d0f3767395388b41da9f3dfb26ac3f3edae0ae644b2c22c6d1d8c5790",
+    "guard": true
+  },
+  {
+    "path": "media/datastore/ui/HMIApplications/Vehicle/DriveHMILib/qml/DriveHMILib/DRIVE_0158SkinLogic.qml",
+    "permissions": "preserve",
+    "before": "3931bcb19655d824636ce3b90db3f020b8058436a55edea2a87cbe889690aaf1",
+    "after": "3931bcb19655d824636ce3b90db3f020b8058436a55edea2a87cbe889690aaf1",
+    "guard": true
+  },
+  {
+    "path": "opt/nac-rear-camera/libnacu08cam.so",
+    "permissions": "755",
+    "before": "absent",
+    "after": "067743483a77ef11eb31f830bc2eb45b6c208c4ef28e5312ce277f9a9b72e3b3",
+    "helper": "libnacu08cam.so"
+  },
+  {
+    "path": "opt/nac-rear-camera/DRIVE_0158SkinLogic.qml",
+    "permissions": "644",
+    "before": "absent",
+    "after": "cc981b1c5bb5434983c9ed6c6a354058029357243e5c0285fb8521197dba957b",
+    "helper": "DRIVE_0158SkinLogic.qml"
+  },
+  {
+    "path": "opt/nac-rear-camera/camera-boot.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "47131c934af9a1c80caad57ca863a5d2266573d315b41f27ca80708521f4a42c",
+    "helper": "camera-boot.sh"
+  },
+  {
+    "path": "opt/nac-rear-camera/config",
+    "permissions": "644",
+    "before": "absent",
+    "after": "4dc7da5cc30ad8c69bcb60a459a434ce443142b637ef8e0b43ae5dda6026bce0",
+    "helper": "config"
+  },
+  {
+    "path": "etc/systemd/system/ovip-parking-aid.service.d/30-nac-rear-camera-parkaid.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "dfba4d5befa3a4f1c1f8e102229ecdcc0ae3eb882b8f66c3a982e497742daea9",
+    "helper": "30-nac-rear-camera-parkaid.conf"
+  },
+  {
+    "path": "etc/systemd/system/nac-rear-camera.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "88398e47e92f2aa8106f7ef8dcfd6a019c9cdeb3fe79b817d84988bfd007cb27",
+    "helper": "nac-rear-camera.service"
+  },
+  {
+    "path": "etc/systemd/system/nac-rear-camera-guard.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "d47af37a408b0d6de31c8b11d0663b4e19e38805395ccd4b44fa657f3fc2d1b6",
+    "helper": "nac-rear-camera-guard.service"
+  }
+]

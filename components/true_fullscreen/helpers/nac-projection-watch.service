@@ -1,0 +1,12 @@
+[Unit]
+Description=NAC CN Wave 4 True Fullscreen watcher (CarPlay sidebars and touch pass-through)
+ConditionPathExists=!/run/prohibit_service_start
+DefaultDependencies=no
+
+[Service]
+ExecStart=/bin/sh -c 'until test -e /opt/nac-true-fullscreen/projection-watch.sh; do usleep 100000; done; exec /bin/sh /opt/nac-true-fullscreen/projection-watch.sh'
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=basic.target

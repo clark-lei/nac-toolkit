@@ -1,0 +1,12 @@
+# NAC CN Wave 4 - 06 CarPlay Instrument Cluster Map settings
+CLUSTER=cirocco
+SRC_FULL=0,80,800,396
+SRC_WINDOW=120,80,560,342
+FULL_HEIGHT=354
+EXTRA="--popup --src-popup 184,62,432,354"
+CARPLAY_CLUSTER_FPS=15
+CARPLAY_MAIN_FPS=25
+# Physical size in mm (larger value shrinks CarPlay UI fonts and widens view)
+CARPLAY_PW=310
+CARPLAY_PH=186
+CARPLAY_NOVIEWS=0

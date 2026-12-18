@@ -1,0 +1,17 @@
+[Unit]
+Description=NAC CN Wave 4 Fast Touch uinput relay
+DefaultDependencies=no
+ConditionPathExists=!/run/prohibit_service_start
+After=tmp.mount systemd-udevd.service
+Before=wayland.service
+
+[Service]
+Type=forking
+ExecStartPre=-/sbin/modprobe uinput
+ExecStart=/bin/sh -c 'until test -e /opt/nac-speed-touch/touchd-run.sh; do usleep 100000; done; exec /bin/sh /opt/nac-speed-touch/touchd-run.sh'
+TimeoutStartSec=20
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=wayland.service

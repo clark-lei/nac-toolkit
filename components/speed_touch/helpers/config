@@ -1,0 +1,12 @@
+# NAC CN Wave 4 (41.02.65.42 / 41.03.05.22) Speed and Touch configuration
+# 1 = on, 0 = off.
+
+# Run the NAC compositor at every screen refresh (49 Hz instead of 24.5 Hz).
+FULL_FRAME_RATE=1
+
+# Bypass the touchscreen driver's 9-frame (90 ms) queue via nacu05-touchd.
+FAST_TOUCH=1
+
+# Frames (10 ms each, 0..9) to hold back for a 3-finger gesture before forwarding.
+# 0 = zero delay (immediate touch response).
+HOLD_FRAMES=0

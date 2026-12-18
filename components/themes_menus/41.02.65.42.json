@@ -1,0 +1,65 @@
+[
+  {
+    "path": "usr/lib/ovip/Universes/libUniversePlugin_Pixel.so",
+    "permissions": "preserve",
+    "before": "839fc8b7992e3ee38e496febb55cc5a6ecb72d0ef85dd29bd6e7ef57eabbdba3",
+    "after": "839fc8b7992e3ee38e496febb55cc5a6ecb72d0ef85dd29bd6e7ef57eabbdba3",
+    "guard": true
+  },
+  {
+    "path": "media/datastore/ui/HMIApplications/Settings/qml/SettingsHMILib/SETTINGS_0013SkinLogic.qml",
+    "permissions": "preserve",
+    "before": "3e12935e6f092183a333706db8bb66478556ae15d8db4948db6f9ca47e879ca3",
+    "after": "3e12935e6f092183a333706db8bb66478556ae15d8db4948db6f9ca47e879ca3",
+    "guard": true
+  },
+  {
+    "path": "opt/nac-themes-menus/nacu09-pixelwrap.so",
+    "permissions": "755",
+    "before": "absent",
+    "after": "34f5601eb7e10561cb8af83d59afdf3ff8cdb4fa5c0423811e76e09e03d0d846",
+    "helper": "nacu09-pixelwrap.so"
+  },
+  {
+    "path": "opt/nac-themes-menus/SETTINGS_0013SkinLogic.qml",
+    "permissions": "644",
+    "before": "absent",
+    "after": "a3066b813f33c733067e57cacbd3b28a6cd31dadc8dee2925e1a2d21edc09f85",
+    "helper": "SETTINGS_0013SkinLogic.qml"
+  },
+  {
+    "path": "opt/nac-themes-menus/themes09.tar",
+    "permissions": "644",
+    "before": "absent",
+    "after": "96349825832a3ffbbd97f14849e430bad0befb601626fb53ef73dcbd0c33c440",
+    "helper": "themes09.tar"
+  },
+  {
+    "path": "opt/nac-themes-menus/apply.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "493b20112a5bdaae4da3bf3f22814496369a7def442a41aa73dc1a840acb5133",
+    "helper": "apply.sh"
+  },
+  {
+    "path": "opt/nac-themes-menus/confirm.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "a4dc5ffb2ada1b7deff136edd972601e065576b99c99b87c545aa95e3912fba9",
+    "helper": "confirm.sh"
+  },
+  {
+    "path": "etc/systemd/system/nac-themes-menus.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "bffc072f9b798992aff40443182f1a6545a453fe0b34a853155685f023ec82cc",
+    "helper": "nac-themes-menus.service"
+  },
+  {
+    "path": "etc/systemd/system/nac-themes-confirm.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "6dec20bc0e042bdfd99fe83b07d62478dd2d683768c654af54d46491c1c8509d",
+    "helper": "nac-themes-confirm.service"
+  }
+]

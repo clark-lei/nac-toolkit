@@ -1,0 +1,11 @@
+# NAC CN Wave 4 04 Baidu CarLife configuration.
+# Supported values for CARLIFE_MODE:
+#   fullscreen : 1920x720 full-width CarLife (negotiates 1280x720 stream from phone, places canvas at 0,0..1920x720,
+#                and asks True Fullscreen projection-watch to hide NAC sidebars while INTERNET_4033 is foreground).
+#   hd         : 1280x720 original-aspect HD CarLife (keeps NAC stock left/right sidebars at x=320..1600).
+#
+# Runtime override order:
+#   1) /tmp/nac-carlife-mode          (used automatically during --test)
+#   2) /opt/nac-carlife-fullscreen/mode (persistent user/installer override without breaking SHA-256 check)
+#   3) this config file (default: fullscreen)
+CARLIFE_MODE=fullscreen

@@ -1,0 +1,146 @@
+"""Individual card widget representing one NAC CN Wave 4 enhancement component."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.models import ComponentSpec, ComponentStatus
+
+
+class ComponentCard(QFrame):
+    """Displays component selection, live install/service/backup state, and single-item actions."""
+
+    sig_action = Signal(str, str)  # component_key, action ("test"|"untest"|"install"|"restore_device")
+
+    def __init__(self, spec: ComponentSpec, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.spec = spec
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        self.setObjectName("componentCard")
+        self.setMinimumSize(240, 148)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(10, 8, 10, 8)
+        root.setSpacing(4)
+
+        head = QHBoxLayout()
+        head.setSpacing(6)
+        self.checkbox = QCheckBox(spec.title)
+        self.checkbox.setChecked(False)
+        chk_font = self.checkbox.font()
+        chk_font.setBold(True)
+        self.checkbox.setFont(chk_font)
+
+        self.state_badge = QLabel("未检查")
+        self.state_badge.setObjectName("badge")
+        self._apply_badge_style(self.state_badge, "#6e7681", "#f0f6fc")
+
+        self.backup_badge = QLabel("备份: 未知")
+        self.backup_badge.setObjectName("badge")
+        self._apply_badge_style(self.backup_badge, "#30363d", "#8b949e")
+
+        head.addWidget(self.checkbox, 1)
+        head.addWidget(self.backup_badge)
+        head.addWidget(self.state_badge)
+        root.addLayout(head)
+
+        desc = QLabel(spec.description)
+        desc.setWordWrap(True)
+        desc.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        desc.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.MinimumExpanding)
+        desc.setMinimumHeight(32)
+        desc.setStyleSheet("color: #c9d1d9; font-size: 12px; background-color: transparent;")
+        root.addWidget(desc, 1)
+
+        detail_row = QHBoxLayout()
+        detail_row.setSpacing(6)
+        self.detail_label = QLabel("服务: -   |   目标: -")
+        self.detail_label.setStyleSheet("color: #8b949e; font-size: 11px; background-color: transparent;")
+        detail_row.addWidget(self.detail_label, 1)
+
+        self.mode_combo: QComboBox | None = None
+        if spec.key == "carlife":
+            self.mode_combo = QComboBox()
+            self.mode_combo.setStyleSheet("font-size: 11px; padding: 1px 6px;")
+            self.mode_combo.addItem("1920x720 全屏（默认）", "fullscreen")
+            self.mode_combo.addItem("1280x720 高清（原比例）", "hd")
+            detail_row.addWidget(self.mode_combo)
+        root.addLayout(detail_row)
+
+        actions = QHBoxLayout()
+        actions.setSpacing(6)
+        self.btn_test = QPushButton("测试")
+        self.btn_untest = QPushButton("卸测")
+        self.btn_install = QPushButton("安装")
+        self.btn_restore = QPushButton("车机还原")
+        self.btn_restore.setEnabled(False)
+
+        for btn, act in (
+            (self.btn_test, "test"),
+            (self.btn_untest, "untest"),
+            (self.btn_install, "install"),
+            (self.btn_restore, "restore_device"),
+        ):
+            btn.clicked.connect(lambda _=False, a=act: self.sig_action.emit(self.spec.key, a))
+            actions.addWidget(btn)
+        root.addLayout(actions)
+
+    def _apply_badge_style(self, lbl: QLabel, bg: str, fg: str) -> None:
+        lbl.setStyleSheet(
+            f"background-color: {bg}; color: {fg}; padding: 2px 7px; border-radius: 4px; font-size: 11px;"
+        )
+
+    def selected_mode(self) -> str:
+        if self.mode_combo is None:
+            return "fullscreen"
+        data = self.mode_combo.currentData()
+        return str(data) if data in ("fullscreen", "hd") else "fullscreen"
+
+    def set_busy(self, busy: bool, has_device_backup: bool = False) -> None:
+        self.checkbox.setEnabled(not busy)
+        if self.mode_combo is not None:
+            self.mode_combo.setEnabled(not busy)
+        self.btn_test.setEnabled(not busy)
+        self.btn_untest.setEnabled(not busy)
+        self.btn_install.setEnabled(not busy)
+        self.btn_restore.setEnabled((not busy) and has_device_backup)
+        self._has_device_backup = has_device_backup
+
+    def update_status(self, st: ComponentStatus) -> None:
+        label = st.state_label
+        if label == "已安装":
+            self._apply_badge_style(self.state_badge, "#1f6feb", "#ffffff")
+        elif label == "RAM测试中":
+            self._apply_badge_style(self.state_badge, "#9e6a03", "#ffffff")
+        elif label == "哈希异常":
+            self._apply_badge_style(self.state_badge, "#b62324", "#ffffff")
+        else:
+            self._apply_badge_style(self.state_badge, "#30363d", "#c9d1d9")
+        self.state_badge.setText(f"{label} ({st.installed}/{st.total})")
+
+        if st.device_backup:
+            self._apply_badge_style(self.backup_badge, "#238636", "#ffffff")
+            self.backup_badge.setText("/opt 已备份")
+            self.btn_restore.setEnabled(True)
+        else:
+            self._apply_badge_style(self.backup_badge, "#30363d", "#8b949e")
+            self.backup_badge.setText("无 /opt 备份")
+            self.btn_restore.setEnabled(False)
+
+        svc_txt = f"{st.service_enabled}/{st.service_active}" if self.spec.service else "drop-in"
+        mode_raw = st.raw.get("CHECK_CARLIFE_MODE") if self.spec.key == "carlife" else None
+        mode_suffix = f" ({mode_raw})" if mode_raw else ""
+        self.detail_label.setText(
+            f"服务: {svc_txt}{mode_suffix}  |  挂载: /={st.root_mount}, mmc={st.mmc_mount}"
+        )

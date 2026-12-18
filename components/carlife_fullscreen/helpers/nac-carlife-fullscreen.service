@@ -1,0 +1,14 @@
+[Unit]
+Description=NAC CN Wave 4 CarLife Fullscreen / HD runtime setup (04)
+ConditionPathExists=!/run/prohibit_service_start
+DefaultDependencies=no
+Before=ovip-sys-conn-carlifeapplication.service ovip-sys-hmi-uifwkappprocess.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /opt/nac-carlife-fullscreen/carlife-boot.sh boot
+ExecStop=/bin/sh /opt/nac-carlife-fullscreen/carlife-boot.sh undo
+
+[Install]
+WantedBy=multi-user.target

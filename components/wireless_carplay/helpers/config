@@ -1,0 +1,13 @@
+# NAC CN Wave 4 Wireless CarPlay settings (/opt/nac-wireless-carplay/config)
+# Restart nac-wireless-cp.service (or reboot) after editing.
+CP_MDNSD_RESTART=1
+CP_RESTART_MAX=2
+CP_RESTART_GAP=30
+CP_STEP=5
+CP_RECONNECT=1
+CP_RECONNECT_WAIT=10
+CP_RECONNECT_MAX=3
+CP_BT_GRACE=10
+CP_FIRST_WAIT=60
+BT_OFF=1
+BT_ON_DELAY=3

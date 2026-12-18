@@ -1,0 +1,77 @@
+[
+  {
+    "path": "usr/share/ovip/ScreenManager/ScreenAreas.ini",
+    "permissions": "preserve",
+    "before": "fa9dd33f72704b027b611b9e76327658312c2e079f6b998fc3ee0fd1716abc8f",
+    "after": "fa9dd33f72704b027b611b9e76327658312c2e079f6b998fc3ee0fd1716abc8f",
+    "guard": true
+  },
+  {
+    "path": "usr/bin/conn_carlife.out",
+    "permissions": "preserve",
+    "before": "4dafce459b70e80e1c611c4109f077c187bc9db1efcb7e71ad97e0f280f28114",
+    "after": "4dafce459b70e80e1c611c4109f077c187bc9db1efcb7e71ad97e0f280f28114",
+    "guard": true
+  },
+  {
+    "path": "usr/lib/ovip/Conn/libCarLifeAL.so.1.0.0",
+    "permissions": "preserve",
+    "before": "cf523c13787fe132e37989ee1f0976f6f4994d94cd58a33c7c86ac18d6c4f19d",
+    "after": "881dbdccfe4e4b545fd72f1cb4ab4cb94e1bab2d72aea7336dcf1fb32c056304",
+    "size": 917900,
+    "encoding": "hex",
+    "edits": [
+      [
+        638596,
+        638600,
+        "2d7ea0e3"
+      ],
+      [
+        638612,
+        638616,
+        "1ebda0e3"
+      ]
+    ]
+  },
+  {
+    "path": "usr/share/ovip/CarLifeHMILib/libCarLifeHMILib.so.1.0.0",
+    "permissions": "preserve",
+    "before": "2fd988884e9d7b7edd467f05f9b502e926c3c6964df1738c0da7ad1f6a7ab17e",
+    "after": "b73d05ec212faf7fd96eb2dbd14cfac9f8539056d3e17d2af03c255f7b9b4dbe",
+    "size": 223688,
+    "encoding": "hex",
+    "edits": [
+      [
+        76972,
+        76976,
+        "1eada0e3"
+      ],
+      [
+        77132,
+        77136,
+        "0030a0e3"
+      ]
+    ]
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/config",
+    "permissions": "644",
+    "before": "absent",
+    "after": "a9e8efc7b15b709aacd68a67826c84fdec8b1235b5472a6a61f2271380348597",
+    "helper": "config"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/carlife-boot.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "194b610b8f03bbc9d541e06b1832ea6eacea56c28153f951974ce33ff7bb89ae",
+    "helper": "carlife-boot.sh"
+  },
+  {
+    "path": "etc/systemd/system/nac-carlife-fullscreen.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "12df04e3bfad72de1393c3196d5f27c4290c0d5dc9eb8629b457c9340d12e2e2",
+    "helper": "nac-carlife-fullscreen.service"
+  }
+]

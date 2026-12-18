@@ -1,0 +1,14 @@
+[Unit]
+Description=NAC CN Wave 4 Rear Camera Tweaks (boot guard and failure watch)
+ConditionPathExists=!/run/prohibit_service_start
+DefaultDependencies=no
+After=nac-rear-camera.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=simple
+ExecStart=/bin/sh -c 'test -f /opt/nac-rear-camera/camera-boot.sh || exit 0; exec /bin/sh /opt/nac-rear-camera/camera-boot.sh guard'
+
+[Install]
+WantedBy=oip-cpi-mandatory.target

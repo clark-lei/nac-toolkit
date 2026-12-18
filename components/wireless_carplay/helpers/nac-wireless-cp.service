@@ -1,0 +1,14 @@
+[Unit]
+Description=NAC CN Wave 4 Wireless CarPlay watcher
+ConditionPathExists=!/run/prohibit_service_start
+After=dbus.service
+
+[Service]
+ExecStart=/bin/sh -c 'until test -e /opt/nac-wireless-carplay/wireless-cp-run.sh; do usleep 100000; done; exec /bin/sh /opt/nac-wireless-carplay/wireless-cp-run.sh'
+ExecStopPost=-/bin/sh -c '[ -x /opt/nac-wireless-carplay/wireless-cp-run.sh ] && /bin/sh /opt/nac-wireless-carplay/wireless-cp-run.sh --clean || rm -f /tmp/nacu02-cpw.wifi /tmp/nacu02-cpw.ap /tmp/nacu02-cpw.np'
+StandardOutput=null
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

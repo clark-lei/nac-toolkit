@@ -1,0 +1,17 @@
+[Unit]
+Description=NAC CN Wave 4 06 CarPlay Cluster Decoder
+ConditionPathExists=!/run/prohibit_service_start
+After=dlt.service
+
+[Service]
+UMask=0000
+ExecStart=/bin/sh -c 'until test -x /opt/nac-cluster-map/cluster-run.sh; do usleep 100000; done; exec /bin/sh /opt/nac-cluster-map/cluster-run.sh cpdecoder /opt/nac-cluster-map'
+ExecStopPost=-/bin/sh -c '/opt/nac-cluster-map/nacu06-cpdec --restore --frame /tmp/nacu06-cluster-frame >> /tmp/nacu06-cpdec.log 2>&1'
+Nice=5
+TimeoutStopSec=10
+StandardOutput=null
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

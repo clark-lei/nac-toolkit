@@ -1,0 +1,58 @@
+[
+  {
+    "path": "etc/systemd/system/top.service",
+    "permissions": "preserve",
+    "before": "f3a767d235b583f12fc6e94e23a313096b90bab63f4fb0023767f62eb583f5c2",
+    "after": "f3a767d235b583f12fc6e94e23a313096b90bab63f4fb0023767f62eb583f5c2",
+    "guard": true
+  },
+  {
+    "path": "etc/systemd/system/topmem.service",
+    "permissions": "preserve",
+    "before": "5dbe64b54aa3ed9eb69f8d7c5e4203b8c62892ab30d27dfd4c8267727199914b",
+    "after": "5dbe64b54aa3ed9eb69f8d7c5e4203b8c62892ab30d27dfd4c8267727199914b",
+    "guard": true
+  },
+  {
+    "path": "etc/systemd/system/ovip-sys-gmem-info.service",
+    "permissions": "preserve",
+    "before": "f7c583aeec876b28bc09ef6274e92c26f6939e5d9990a937c18ae5e6781b1e19",
+    "after": "f7c583aeec876b28bc09ef6274e92c26f6939e5d9990a937c18ae5e6781b1e19",
+    "guard": true
+  },
+  {
+    "path": "etc/systemd/system/ovip-sys-diskfree-statistic.service",
+    "permissions": "preserve",
+    "before": "19e61f36ac2a4b0ffb79475d561c99a678fcb194e8613f448323656be4ac973b",
+    "after": "19e61f36ac2a4b0ffb79475d561c99a678fcb194e8613f448323656be4ac973b",
+    "guard": true
+  },
+  {
+    "path": "etc/systemd/system/top.service.d/30-nac-debloating-off.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "9c85bbb9cfa4a6fa8c77a83059a1d9f06fba66d2d9850d622b202963983e9ceb",
+    "helper": "30-nac-debloating-off.conf"
+  },
+  {
+    "path": "etc/systemd/system/topmem.service.d/30-nac-debloating-off.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "9c85bbb9cfa4a6fa8c77a83059a1d9f06fba66d2d9850d622b202963983e9ceb",
+    "helper": "30-nac-debloating-off.conf"
+  },
+  {
+    "path": "etc/systemd/system/ovip-sys-gmem-info.service.d/30-nac-debloating-off.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "9c85bbb9cfa4a6fa8c77a83059a1d9f06fba66d2d9850d622b202963983e9ceb",
+    "helper": "30-nac-debloating-off.conf"
+  },
+  {
+    "path": "etc/systemd/system/ovip-sys-diskfree-statistic.service.d/30-nac-debloating-off.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "9c85bbb9cfa4a6fa8c77a83059a1d9f06fba66d2d9850d622b202963983e9ceb",
+    "helper": "30-nac-debloating-off.conf"
+  }
+]
