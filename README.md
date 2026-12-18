@@ -16,6 +16,24 @@
 
 ---
 
+## 📸 界面预览
+
+<img src="assets/screenshot_main.png" width="920" alt="NAC 工具箱主界面">
+
+## ⬇️ 下载
+
+**方式一（推荐）：Release 打包版**——开箱即用，无需安装 Python：
+
+1. 打开本仓库的 [**Releases**](../../releases) 页面（仓库页右侧也有 "Releases" 入口）；
+2. 下载对应系统的压缩包（Windows 版 / macOS 版）；
+3. 解压后双击运行：Windows 为 `NAC-Toolkit.exe`，macOS 为 `NAC-Toolkit.app`。
+
+> 若 Releases 暂时为空：每次 push 后 GitHub Actions 会自动构建，可在 **Actions** 页面最新一次构建记录底部下载 Artifacts（需登录 GitHub）；正式发布包由作者整理后上传至 Releases。
+
+**方式二：源码运行**——见文末[快速运行](#快速运行开发--源码模式)章节。
+
+---
+
 独立的跨平台桌面与命令行一体化工具（原 `pas-carplay` 与 `pas-carplay-port` 均保持未动）：
 
 1. **ESP32-S3 (`open-my-nac`) 解锁刷录**：内置 6 个离线烧录镜像（`Wave 2/3/4 default`、`aio2`、`wave1`），支持 Windows (`COMx`) 与 macOS (`/dev/cu.*`) USB 串口自动打分识别、烧录与整片擦除。
