@@ -1,0 +1,9 @@
+# 车机是 Linux：.sh 必须 LF，否则 sh 解释器报错、SHA-256 校验失败
+*.sh text eol=lf
+*.py text eol=lf
+
+# 二进制资产不做任何转换
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
