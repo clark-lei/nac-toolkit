@@ -174,7 +174,7 @@ class ToolkitTests(unittest.TestCase):
         win = MainWindow()
         win.show()
         app.processEvents()
-        self.assertEqual(win.tabs.count(), 2)
+        self.assertEqual(win.tabs.count(), 3)
         self.assertEqual(len(win.nac_tab._cards), 8)
         self.assertTrue(all(not card.checkbox.isChecked() for card in win.nac_tab._cards.values()))
         self.assertEqual(win.nac_tab._cards["carlife"].selected_mode(), "fullscreen")
