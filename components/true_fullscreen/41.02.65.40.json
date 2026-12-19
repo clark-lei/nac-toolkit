@@ -1,0 +1,133 @@
+[
+  {
+    "path": "usr/share/ovip/ScreenManager/ScreenAreas.ini",
+    "permissions": "preserve",
+    "before": "fa9dd33f72704b027b611b9e76327658312c2e079f6b998fc3ee0fd1716abc8f",
+    "after": "fa9dd33f72704b027b611b9e76327658312c2e079f6b998fc3ee0fd1716abc8f",
+    "guard": true
+  },
+  {
+    "path": "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0",
+    "permissions": "preserve",
+    "before": "dead66505aa70e6335c747534e4ca3f5fc2fa8dd97e917b85661f9485ac152e7",
+    "after": "a35d71c3505d245ed9e36f9caeeb8a7def7863ab6d20da62232dfab674272db1",
+    "size": 1523112,
+    "encoding": "hex",
+    "edits": [
+      [
+        428832,
+        428833,
+        "78"
+      ],
+      [
+        756584,
+        756588,
+        "23c100e3"
+      ],
+      [
+        757284,
+        757288,
+        "f3b0a0e3"
+      ]
+    ]
+  },
+  {
+    "path": "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0",
+    "permissions": "preserve",
+    "before": "29b94a7a8f1179224c24cce296f5d1fa0bc0aaf94c4996bdb8356d7cbd492138",
+    "after": "05a1c66088813edf9623ae43e3db5832c18b4fc2a08527e1481743381314fb24",
+    "size": 538000,
+    "encoding": "hex",
+    "edits": [
+      [
+        129440,
+        129441,
+        "00"
+      ],
+      [
+        129456,
+        129457,
+        "00"
+      ],
+      [
+        397148,
+        397184,
+        "000052e31810910503cffe0a0010a0e30020a0e37f3700e3cfc200e30e1080e81eff2fe1"
+      ]
+    ]
+  },
+  {
+    "path": "media/datastore/ui/HMIApplications/UIFramework/UIFwkApplications/HMIInternalApplication/qml/StatusBar/LWHDScreenUILogicZ5.qml",
+    "permissions": "preserve",
+    "before": "59ed53c84e166161888073bd18b09934e0d402db4603d8adeaf47b0fd67cf64e",
+    "after": "3b8b15c592d7312ee8e9619f53a81d845681d6cccc97cf891b9ba084c7168f8a",
+    "size": 5512,
+    "encoding": "utf-8",
+    "edits": [
+      [
+        123,
+        123,
+        "    // >>> NACU 03-fullscreen: side panel hidden while Android Auto fills the screen (3.5)\n    // NAC UNCHAINED. nacu-projection-watch.service keeps /tmp/nacu-projection = 1 while the\n    // Android Auto picture is on screen. The panel then hides its content and lets touches\n    // through to Android Auto (screenManager.allowClickThrough, as the NAC's own picture and\n    // speech screens do); with 0 everything is put back. Messages: \"NACU03 ...\" in the NAC log.\n    // 2 (version 3.5): the NAC shows something of its own (its menu) over a full-width\n    // projection picture that is still under the panels. The panel is shown and draws a copy\n    // of the NAC background - the colour and FOND_trame_whd of HMI_2121_BackgroundPanelLogic,\n    // under the same condition - so the picture does not show through around the icons.\n    // Qt 5.5: a Binding with \"when\" does not give a plain value back when it switches off,\n    // so the values are set here and the ones seen at start-up restored.\n    // The uninstaller removes this block.\n    property bool nacu03Hidden: false\n    property bool nacu03Through: false\n    property bool nacu03Under: false\n    property bool nacu03BgImage: false\n    property real nacu03KeepOpacity: 1\n    property bool nacu03KeepEnabled: true\n    property string nacu03Last: \"\"\n    function nacu03Log(text) {\n        console.log(\"NACU03 idLWHDScreenUILogicZ5 \" + text)\n    }\n    function nacu03BgWanted() {\n        // the condition of the stock background (HMI_2121_BackgroundPanelLogic.qml)\n        try {\n            var nacuU = configuration.prUniverseID\n            return (nacuU === 1 || nacuU === 2 || nacuU === 3 || nacuU === 5) && ScreenInfo.displayCategory === ScreenInfo.WHD\n        } catch (nacuErr) {\n            nacu03Log(\"background condition not readable: \" + nacuErr)\n            return false\n        }\n    }\n    onNacu03HiddenChanged: {\n        if (nacu03Hidden) {\n            opacity = 0\n            enabled = false\n        } else {\n            opacity = nacu03KeepOpacity\n            enabled = nacu03KeepEnabled\n        }\n        nacu03Log(\"hidden=\" + nacu03Hidden + \" (opacity \" + opacity + \", enabled \" + enabled + \")\")\n        if (nacu03Through === nacu03Hidden)\n            return\n        try {\n            screenManager.allowClickThrough(thisScreenID, nacu03Hidden)\n            nacu03Through = nacu03Hidden\n            nacu03Log(\"allowClickThrough(\" + nacu03Hidden + \") called\")\n        } catch (nacuErr) {\n            nacu03Log(\"allowClickThrough failed: \" + nacuErr)\n        }\n    }\n    onNacu03UnderChanged: {\n        if (nacu03Under)\n            nacu03BgImage = nacu03BgWanted()\n        nacu03Log(\"under=\" + nacu03Under + \" (own background \" + (nacu03Under ? (nacu03BgImage ? \"colour + image\" : \"colour\") : \"off\") + \")\")\n    }\n    Item {\n        // copy of the NAC background, only while a projection picture is under the panel\n        z: -1\n        anchors.fill: parent\n        clip: true\n        visible: idLWHDScreenUILogicZ5.nacu03Under && !idLWHDScreenUILogicZ5.nacu03Hidden\n        Rectangle {\n            anchors.fill: parent\n            color: Style.ambiance.global_content_background_color\n        }\n        Image {\n            x: (\"idLWHDScreenUILogicZ5\".indexOf(\"RWHD\") >= 0) ? idLWHDScreenUILogicZ5.width - ScreenInfo.width : 0\n            y: 0\n            width: ScreenInfo.width\n            height: ScreenInfo.height\n            source: idLWHDScreenUILogicZ5.nacu03BgImage ? \"image://ambiance/FOND_trame_whd\" : \"\"\n        }\n    }\n    Timer {\n        interval: 250\n        running: true\n        repeat: true\n        Component.onCompleted: {\n            idLWHDScreenUILogicZ5.nacu03KeepOpacity = idLWHDScreenUILogicZ5.opacity\n            idLWHDScreenUILogicZ5.nacu03KeepEnabled = idLWHDScreenUILogicZ5.enabled\n            idLWHDScreenUILogicZ5.nacu03Log(\"block loaded; opacity \" + idLWHDScreenUILogicZ5.opacity + \", enabled \" + idLWHDScreenUILogicZ5.enabled + \", screenManager \" + typeof screenManager + \", thisScreenID \" + typeof thisScreenID)\n        }\n        onTriggered: {\n            var nacuReq = new XMLHttpRequest()\n            nacuReq.onreadystatechange = function() {\n                if (nacuReq.readyState !== XMLHttpRequest.DONE)\n                    return\n                var nacuText = nacuReq.responseText\n                var nacuSeen = \"status \" + nacuReq.status + \", text '\" + (nacuText ? nacuText.charAt(0) : \"\") + \"'\"\n                if (nacuSeen !== idLWHDScreenUILogicZ5.nacu03Last) {\n                    idLWHDScreenUILogicZ5.nacu03Log(\"flag file: \" + nacuSeen)\n                    idLWHDScreenUILogicZ5.nacu03Last = nacuSeen\n                }\n                idLWHDScreenUILogicZ5.nacu03Hidden = (nacuText ? nacuText.charAt(0) === \"1\" : false)\n                idLWHDScreenUILogicZ5.nacu03Under = (nacuText ? nacuText.charAt(0) === \"2\" : false)\n            }\n            nacuReq.open(\"GET\", \"file:///tmp/nacu-projection\")\n            nacuReq.send()\n        }\n    }\n    // <<< NACU 03-fullscreen\n"
+      ]
+    ]
+  },
+  {
+    "path": "media/datastore/ui/HMIApplications/UIFramework/UIFwkApplications/HMIInternalApplication/qml/StatusBar/LWHDScreenUILogicZ5_DS.qml",
+    "permissions": "preserve",
+    "before": "f4cceaf0c3f1ac43f7900b825aaf9529cd6b34a6afa2c859682b931b0321cb64",
+    "after": "c2d0f947fe5e622d427247397419d3d1f32b5e1e9c9bc9e62be83348f8bf7866",
+    "size": 5599,
+    "encoding": "utf-8",
+    "edits": [
+      [
+        608,
+        608,
+        "    // >>> NACU 03-fullscreen: side panel hidden while Android Auto fills the screen (3.5)\n    // NAC UNCHAINED. nacu-projection-watch.service keeps /tmp/nacu-projection = 1 while the\n    // Android Auto picture is on screen. The panel then hides its content and lets touches\n    // through to Android Auto (screenManager.allowClickThrough, as the NAC's own picture and\n    // speech screens do); with 0 everything is put back. Messages: \"NACU03 ...\" in the NAC log.\n    // 2 (version 3.5): the NAC shows something of its own (its menu) over a full-width\n    // projection picture that is still under the panels. The panel is shown and draws a copy\n    // of the NAC background - the colour and FOND_trame_whd of HMI_2121_BackgroundPanelLogic,\n    // under the same condition - so the picture does not show through around the icons.\n    // Qt 5.5: a Binding with \"when\" does not give a plain value back when it switches off,\n    // so the values are set here and the ones seen at start-up restored.\n    // The uninstaller removes this block.\n    property bool nacu03Hidden: false\n    property bool nacu03Through: false\n    property bool nacu03Under: false\n    property bool nacu03BgImage: false\n    property real nacu03KeepOpacity: 1\n    property bool nacu03KeepEnabled: true\n    property string nacu03Last: \"\"\n    function nacu03Log(text) {\n        console.log(\"NACU03 idLWHDScreenUILogicZ5 \" + text)\n    }\n    function nacu03BgWanted() {\n        // the condition of the stock background (HMI_2121_BackgroundPanelLogic.qml)\n        try {\n            var nacuU = configuration.prUniverseID\n            return (nacuU === 1 || nacuU === 2 || nacuU === 3 || nacuU === 5) && ScreenInfo.displayCategory === ScreenInfo.WHD\n        } catch (nacuErr) {\n            nacu03Log(\"background condition not readable: \" + nacuErr)\n            return false\n        }\n    }\n    onNacu03HiddenChanged: {\n        if (nacu03Hidden) {\n            opacity = 0\n            enabled = false\n        } else {\n            opacity = nacu03KeepOpacity\n            enabled = nacu03KeepEnabled\n        }\n        nacu03Log(\"hidden=\" + nacu03Hidden + \" (opacity \" + opacity + \", enabled \" + enabled + \")\")\n        if (nacu03Through === nacu03Hidden)\n            return\n        try {\n            screenManager.allowClickThrough(thisScreenID, nacu03Hidden)\n            nacu03Through = nacu03Hidden\n            nacu03Log(\"allowClickThrough(\" + nacu03Hidden + \") called\")\n        } catch (nacuErr) {\n            nacu03Log(\"allowClickThrough failed: \" + nacuErr)\n        }\n    }\n    onNacu03UnderChanged: {\n        if (nacu03Under)\n            nacu03BgImage = nacu03BgWanted()\n        nacu03Log(\"under=\" + nacu03Under + \" (own background \" + (nacu03Under ? (nacu03BgImage ? \"colour + image\" : \"colour\") : \"off\") + \")\")\n    }\n    Item {\n        // copy of the NAC background, only while a projection picture is under the panel\n        z: -1\n        anchors.fill: parent\n        clip: true\n        visible: idLWHDScreenUILogicZ5.nacu03Under && !idLWHDScreenUILogicZ5.nacu03Hidden\n        Rectangle {\n            anchors.fill: parent\n            color: Style.ambiance.global_content_background_color\n        }\n        Image {\n            x: (\"idLWHDScreenUILogicZ5\".indexOf(\"RWHD\") >= 0) ? idLWHDScreenUILogicZ5.width - ScreenInfo.width : 0\n            y: 0\n            width: ScreenInfo.width\n            height: ScreenInfo.height\n            source: idLWHDScreenUILogicZ5.nacu03BgImage ? \"image://ambiance/FOND_trame_whd\" : \"\"\n        }\n    }\n    Timer {\n        interval: 250\n        running: true\n        repeat: true\n        Component.onCompleted: {\n            idLWHDScreenUILogicZ5.nacu03KeepOpacity = idLWHDScreenUILogicZ5.opacity\n            idLWHDScreenUILogicZ5.nacu03KeepEnabled = idLWHDScreenUILogicZ5.enabled\n            idLWHDScreenUILogicZ5.nacu03Log(\"block loaded; opacity \" + idLWHDScreenUILogicZ5.opacity + \", enabled \" + idLWHDScreenUILogicZ5.enabled + \", screenManager \" + typeof screenManager + \", thisScreenID \" + typeof thisScreenID)\n        }\n        onTriggered: {\n            var nacuReq = new XMLHttpRequest()\n            nacuReq.onreadystatechange = function() {\n                if (nacuReq.readyState !== XMLHttpRequest.DONE)\n                    return\n                var nacuText = nacuReq.responseText\n                var nacuSeen = \"status \" + nacuReq.status + \", text '\" + (nacuText ? nacuText.charAt(0) : \"\") + \"'\"\n                if (nacuSeen !== idLWHDScreenUILogicZ5.nacu03Last) {\n                    idLWHDScreenUILogicZ5.nacu03Log(\"flag file: \" + nacuSeen)\n                    idLWHDScreenUILogicZ5.nacu03Last = nacuSeen\n                }\n                idLWHDScreenUILogicZ5.nacu03Hidden = (nacuText ? nacuText.charAt(0) === \"1\" : false)\n                idLWHDScreenUILogicZ5.nacu03Under = (nacuText ? nacuText.charAt(0) === \"2\" : false)\n            }\n            nacuReq.open(\"GET\", \"file:///tmp/nacu-projection\")\n            nacuReq.send()\n        }\n    }\n    // <<< NACU 03-fullscreen\n"
+      ]
+    ]
+  },
+  {
+    "path": "media/datastore/ui/HMIApplications/UIFramework/UIFwkApplications/HMIInternalApplication/qml/StatusBar/RWHDScreenUILogicZ5.qml",
+    "permissions": "preserve",
+    "before": "f9a928324eb9e3fc6789368c9d5a00f0ff67a7f855d06fe6a82ba6431ddb52e5",
+    "after": "fad75723cddebbb07b0c0828a199c37451faaffe4c50f6b1ea53656178df6f7a",
+    "size": 1826,
+    "encoding": "utf-8",
+    "edits": [
+      [
+        122,
+        122,
+        "    // >>> NACU 03-fullscreen: side panel hidden while Android Auto fills the screen (3.5)\n    // NAC UNCHAINED. nacu-projection-watch.service keeps /tmp/nacu-projection = 1 while the\n    // Android Auto picture is on screen. The panel then hides its content and lets touches\n    // through to Android Auto (screenManager.allowClickThrough, as the NAC's own picture and\n    // speech screens do); with 0 everything is put back. Messages: \"NACU03 ...\" in the NAC log.\n    // 2 (version 3.5): the NAC shows something of its own (its menu) over a full-width\n    // projection picture that is still under the panels. The panel is shown and draws a copy\n    // of the NAC background - the colour and FOND_trame_whd of HMI_2121_BackgroundPanelLogic,\n    // under the same condition - so the picture does not show through around the icons.\n    // Qt 5.5: a Binding with \"when\" does not give a plain value back when it switches off,\n    // so the values are set here and the ones seen at start-up restored.\n    // The uninstaller removes this block.\n    property bool nacu03Hidden: false\n    property bool nacu03Through: false\n    property bool nacu03Under: false\n    property bool nacu03BgImage: false\n    property real nacu03KeepOpacity: 1\n    property bool nacu03KeepEnabled: true\n    property string nacu03Last: \"\"\n    function nacu03Log(text) {\n        console.log(\"NACU03 idRWHDScreenUILogicZ5 \" + text)\n    }\n    function nacu03BgWanted() {\n        // the condition of the stock background (HMI_2121_BackgroundPanelLogic.qml)\n        try {\n            var nacuU = configuration.prUniverseID\n            return (nacuU === 1 || nacuU === 2 || nacuU === 3 || nacuU === 5) && ScreenInfo.displayCategory === ScreenInfo.WHD\n        } catch (nacuErr) {\n            nacu03Log(\"background condition not readable: \" + nacuErr)\n            return false\n        }\n    }\n    onNacu03HiddenChanged: {\n        if (nacu03Hidden) {\n            opacity = 0\n            enabled = false\n        } else {\n            opacity = nacu03KeepOpacity\n            enabled = nacu03KeepEnabled\n        }\n        nacu03Log(\"hidden=\" + nacu03Hidden + \" (opacity \" + opacity + \", enabled \" + enabled + \")\")\n        if (nacu03Through === nacu03Hidden)\n            return\n        try {\n            screenManager.allowClickThrough(thisScreenID, nacu03Hidden)\n            nacu03Through = nacu03Hidden\n            nacu03Log(\"allowClickThrough(\" + nacu03Hidden + \") called\")\n        } catch (nacuErr) {\n            nacu03Log(\"allowClickThrough failed: \" + nacuErr)\n        }\n    }\n    onNacu03UnderChanged: {\n        if (nacu03Under)\n            nacu03BgImage = nacu03BgWanted()\n        nacu03Log(\"under=\" + nacu03Under + \" (own background \" + (nacu03Under ? (nacu03BgImage ? \"colour + image\" : \"colour\") : \"off\") + \")\")\n    }\n    Item {\n        // copy of the NAC background, only while a projection picture is under the panel\n        z: -1\n        anchors.fill: parent\n        clip: true\n        visible: idRWHDScreenUILogicZ5.nacu03Under && !idRWHDScreenUILogicZ5.nacu03Hidden\n        Rectangle {\n            anchors.fill: parent\n            color: Style.ambiance.global_content_background_color\n        }\n        Image {\n            x: (\"idRWHDScreenUILogicZ5\".indexOf(\"RWHD\") >= 0) ? idRWHDScreenUILogicZ5.width - ScreenInfo.width : 0\n            y: 0\n            width: ScreenInfo.width\n            height: ScreenInfo.height\n            source: idRWHDScreenUILogicZ5.nacu03BgImage ? \"image://ambiance/FOND_trame_whd\" : \"\"\n        }\n    }\n    Timer {\n        interval: 250\n        running: true\n        repeat: true\n        Component.onCompleted: {\n            idRWHDScreenUILogicZ5.nacu03KeepOpacity = idRWHDScreenUILogicZ5.opacity\n            idRWHDScreenUILogicZ5.nacu03KeepEnabled = idRWHDScreenUILogicZ5.enabled\n            idRWHDScreenUILogicZ5.nacu03Log(\"block loaded; opacity \" + idRWHDScreenUILogicZ5.opacity + \", enabled \" + idRWHDScreenUILogicZ5.enabled + \", screenManager \" + typeof screenManager + \", thisScreenID \" + typeof thisScreenID)\n        }\n        onTriggered: {\n            var nacuReq = new XMLHttpRequest()\n            nacuReq.onreadystatechange = function() {\n                if (nacuReq.readyState !== XMLHttpRequest.DONE)\n                    return\n                var nacuText = nacuReq.responseText\n                var nacuSeen = \"status \" + nacuReq.status + \", text '\" + (nacuText ? nacuText.charAt(0) : \"\") + \"'\"\n                if (nacuSeen !== idRWHDScreenUILogicZ5.nacu03Last) {\n                    idRWHDScreenUILogicZ5.nacu03Log(\"flag file: \" + nacuSeen)\n                    idRWHDScreenUILogicZ5.nacu03Last = nacuSeen\n                }\n                idRWHDScreenUILogicZ5.nacu03Hidden = (nacuText ? nacuText.charAt(0) === \"1\" : false)\n                idRWHDScreenUILogicZ5.nacu03Under = (nacuText ? nacuText.charAt(0) === \"2\" : false)\n            }\n            nacuReq.open(\"GET\", \"file:///tmp/nacu-projection\")\n            nacuReq.send()\n        }\n    }\n    // <<< NACU 03-fullscreen\n"
+      ]
+    ]
+  },
+  {
+    "path": "media/datastore/ui/HMIApplications/UIFramework/UIFwkApplications/HMIInternalApplication/qml/StatusBar/RWHDScreenUILogicZ5_DS.qml",
+    "permissions": "preserve",
+    "before": "0e5b0dfba006a47babf4599ac252229d46d98d5bca737cfc3c2545f2c00a1760",
+    "after": "3cb3df9df7106afe5d60737b19c780657ed83a18b8e640ca9cb00339eb60cc52",
+    "size": 4235,
+    "encoding": "utf-8",
+    "edits": [
+      [
+        629,
+        629,
+        "    // >>> NACU 03-fullscreen: side panel hidden while Android Auto fills the screen (3.5)\n    // NAC UNCHAINED. nacu-projection-watch.service keeps /tmp/nacu-projection = 1 while the\n    // Android Auto picture is on screen. The panel then hides its content and lets touches\n    // through to Android Auto (screenManager.allowClickThrough, as the NAC's own picture and\n    // speech screens do); with 0 everything is put back. Messages: \"NACU03 ...\" in the NAC log.\n    // 2 (version 3.5): the NAC shows something of its own (its menu) over a full-width\n    // projection picture that is still under the panels. The panel is shown and draws a copy\n    // of the NAC background - the colour and FOND_trame_whd of HMI_2121_BackgroundPanelLogic,\n    // under the same condition - so the picture does not show through around the icons.\n    // Qt 5.5: a Binding with \"when\" does not give a plain value back when it switches off,\n    // so the values are set here and the ones seen at start-up restored.\n    // The uninstaller removes this block.\n    property bool nacu03Hidden: false\n    property bool nacu03Through: false\n    property bool nacu03Under: false\n    property bool nacu03BgImage: false\n    property real nacu03KeepOpacity: 1\n    property bool nacu03KeepEnabled: true\n    property string nacu03Last: \"\"\n    function nacu03Log(text) {\n        console.log(\"NACU03 idRWHDScreenUILogicZ5 \" + text)\n    }\n    function nacu03BgWanted() {\n        // the condition of the stock background (HMI_2121_BackgroundPanelLogic.qml)\n        try {\n            var nacuU = configuration.prUniverseID\n            return (nacuU === 1 || nacuU === 2 || nacuU === 3 || nacuU === 5) && ScreenInfo.displayCategory === ScreenInfo.WHD\n        } catch (nacuErr) {\n            nacu03Log(\"background condition not readable: \" + nacuErr)\n            return false\n        }\n    }\n    onNacu03HiddenChanged: {\n        if (nacu03Hidden) {\n            opacity = 0\n            enabled = false\n        } else {\n            opacity = nacu03KeepOpacity\n            enabled = nacu03KeepEnabled\n        }\n        nacu03Log(\"hidden=\" + nacu03Hidden + \" (opacity \" + opacity + \", enabled \" + enabled + \")\")\n        if (nacu03Through === nacu03Hidden)\n            return\n        try {\n            screenManager.allowClickThrough(thisScreenID, nacu03Hidden)\n            nacu03Through = nacu03Hidden\n            nacu03Log(\"allowClickThrough(\" + nacu03Hidden + \") called\")\n        } catch (nacuErr) {\n            nacu03Log(\"allowClickThrough failed: \" + nacuErr)\n        }\n    }\n    onNacu03UnderChanged: {\n        if (nacu03Under)\n            nacu03BgImage = nacu03BgWanted()\n        nacu03Log(\"under=\" + nacu03Under + \" (own background \" + (nacu03Under ? (nacu03BgImage ? \"colour + image\" : \"colour\") : \"off\") + \")\")\n    }\n    Item {\n        // copy of the NAC background, only while a projection picture is under the panel\n        z: -1\n        anchors.fill: parent\n        clip: true\n        visible: idRWHDScreenUILogicZ5.nacu03Under && !idRWHDScreenUILogicZ5.nacu03Hidden\n        Rectangle {\n            anchors.fill: parent\n            color: Style.ambiance.global_content_background_color\n        }\n        Image {\n            x: (\"idRWHDScreenUILogicZ5\".indexOf(\"RWHD\") >= 0) ? idRWHDScreenUILogicZ5.width - ScreenInfo.width : 0\n            y: 0\n            width: ScreenInfo.width\n            height: ScreenInfo.height\n            source: idRWHDScreenUILogicZ5.nacu03BgImage ? \"image://ambiance/FOND_trame_whd\" : \"\"\n        }\n    }\n    Timer {\n        interval: 250\n        running: true\n        repeat: true\n        Component.onCompleted: {\n            idRWHDScreenUILogicZ5.nacu03KeepOpacity = idRWHDScreenUILogicZ5.opacity\n            idRWHDScreenUILogicZ5.nacu03KeepEnabled = idRWHDScreenUILogicZ5.enabled\n            idRWHDScreenUILogicZ5.nacu03Log(\"block loaded; opacity \" + idRWHDScreenUILogicZ5.opacity + \", enabled \" + idRWHDScreenUILogicZ5.enabled + \", screenManager \" + typeof screenManager + \", thisScreenID \" + typeof thisScreenID)\n        }\n        onTriggered: {\n            var nacuReq = new XMLHttpRequest()\n            nacuReq.onreadystatechange = function() {\n                if (nacuReq.readyState !== XMLHttpRequest.DONE)\n                    return\n                var nacuText = nacuReq.responseText\n                var nacuSeen = \"status \" + nacuReq.status + \", text '\" + (nacuText ? nacuText.charAt(0) : \"\") + \"'\"\n                if (nacuSeen !== idRWHDScreenUILogicZ5.nacu03Last) {\n                    idRWHDScreenUILogicZ5.nacu03Log(\"flag file: \" + nacuSeen)\n                    idRWHDScreenUILogicZ5.nacu03Last = nacuSeen\n                }\n                idRWHDScreenUILogicZ5.nacu03Hidden = (nacuText ? nacuText.charAt(0) === \"1\" : false)\n                idRWHDScreenUILogicZ5.nacu03Under = (nacuText ? nacuText.charAt(0) === \"2\" : false)\n            }\n            nacuReq.open(\"GET\", \"file:///tmp/nacu-projection\")\n            nacuReq.send()\n        }\n    }\n    // <<< NACU 03-fullscreen\n"
+      ]
+    ]
+  },
+  {
+    "path": "opt/nac-true-fullscreen/projection-watch.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "7aa1820e165b66a3716ac7a0e167c43f50732dec2424342242c88657b8dd8481",
+    "helper": "projection-watch.sh"
+  },
+  {
+    "path": "etc/systemd/system/nac-projection-watch.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "9f10033b2e6d9c1c2bc1d70e8b028c073da961e4a6d28d75ed8be215d382dbf9",
+    "helper": "nac-projection-watch.service"
+  }
+]
