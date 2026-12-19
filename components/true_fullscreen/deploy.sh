@@ -8,7 +8,7 @@ export LC_ALL
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC"
+SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC"
 EXPECTED_DISPLAY_PREFIX="U:1920x720"
 SERVICE_NAME="nac-projection-watch.service"
 WANTS_SUBDIR="basic.target.wants"

@@ -27,6 +27,7 @@ from core.models import (
     ProgressObserver,
     app_data_root,
     resolve_components,
+    split_components_for_firmware,
 )
 from core.scanner import parse_ipv4
 from core.ssh_client import SSHClient
@@ -535,6 +536,12 @@ def check_components(
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
         obs.log(f"Detected firmware: {firmware}")
+        selected, skipped = split_components_for_firmware(selected, firmware)
+        if skipped:
+            names = ", ".join(c.key for c in skipped)
+            if not selected:
+                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
+            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
         total = len(selected)
         for idx, comp in enumerate(selected, 1):
             obs.progress(5 + int(90 * (idx - 1) / total), f"检查 {comp.title}...")
@@ -633,6 +640,12 @@ def test_components(
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
         obs.log(f"Detected firmware: {firmware}")
+        selected, skipped = split_components_for_firmware(selected, firmware)
+        if skipped:
+            names = ", ".join(c.key for c in skipped)
+            if not selected:
+                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
+            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
         for idx, comp in enumerate(selected, 1):
             obs.progress(int(55 * (idx - 1) / len(selected)), f"准备内存测试 {comp.title}...")
             obs.log(f"--- RAM test: {comp.title} ---")
@@ -680,6 +693,12 @@ def untest_components(
     comp_targets: list[tuple[ComponentSpec, list[Target]]] = []
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
+        selected, skipped = split_components_for_firmware(selected, firmware)
+        if skipped:
+            names = ", ".join(c.key for c in skipped)
+            if not selected:
+                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
+            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
         for idx, comp in enumerate(reversed(selected), 1):
             obs.progress(int(55 * (idx - 1) / len(selected)), f"卸载内存测试 {comp.title}...")
             obs.log(f"--- Stopping RAM test: {comp.title} ---")
@@ -728,6 +747,12 @@ def install_components(
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
         obs.log(f"Detected firmware: {firmware}")
+        selected, skipped = split_components_for_firmware(selected, firmware)
+        if skipped:
+            names = ", ".join(c.key for c in skipped)
+            if not selected:
+                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
+            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         base_backup_dir = (
             backup_dir.resolve()
@@ -834,6 +859,13 @@ def _execute_restore_jobs(
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
         obs.log(f"Detected firmware: {firmware}")
         jobs = jobs_loader(ssh)
+        supported_jobs = [job for job in jobs if job[0].supports_firmware(firmware)]
+        skipped_keys = [job[0].key for job in jobs if not job[0].supports_firmware(firmware)]
+        if skipped_keys:
+            obs.log(f"Firmware {firmware} does not support: {', '.join(skipped_keys)} (skipped)", level="warn")
+        if not supported_jobs:
+            raise InstallerError(f"Firmware {firmware} does not support any selected component for restore.")
+        jobs = supported_jobs
         for idx, (comp, comp_backup_dir) in enumerate(jobs, 1):
             obs.progress(int(55 * (idx - 1) / len(jobs)) + 5, f"[{comp.key}] 还原原厂文件...")
             targets = comp.load_targets(firmware)
@@ -969,11 +1001,22 @@ def validate_offline(
         if syn.returncode != 0:
             raise InstallerError(f"{comp.deploy_script} syntax error:\n{syn.stderr}")
 
-        for fw in selected_fws:
+        explicit = component != "all"
+        supported_fws = [fw for fw in selected_fws if comp.supports_firmware(fw)]
+        skipped_fws = [fw for fw in selected_fws if fw not in supported_fws]
+        if skipped_fws:
+            if explicit and not supported_fws:
+                raise InstallerError(f"[{comp.key}] does not support firmware(s): {', '.join(skipped_fws)}.")
+            obs.log(
+                f"[{comp.key}] Skipped firmware(s): {', '.join(skipped_fws)} (not supported by this component).",
+                level="warn",
+            )
+
+        for fw in supported_fws:
             targets = comp.load_targets(fw)
             obs.log(f"[{comp.key}] Validated {fw} recipe ({len(targets)} targets) and helpers.")
 
-        if stock_root is not None and target_fw is not None:
+        if stock_root is not None and target_fw is not None and comp.supports_firmware(target_fw):
             targets = comp.load_targets(target_fw)
 
             def read_local(rel: str) -> bytes:

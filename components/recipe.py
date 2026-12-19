@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable
 
-FIRMWARES = ("41.02.65.42", "41.03.05.22")
+FIRMWARES = ("41.02.65.40", "41.02.65.42", "41.03.05.22")
 HASH_RE = re.compile(r"[0-9a-f]{64}")
 
 

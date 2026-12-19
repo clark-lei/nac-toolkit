@@ -12,7 +12,7 @@ from components.carlife_fullscreen import profile as carlife_profile
 from components.cluster_map import profile as cluster_profile
 from components.debloating import profile as debloat_profile
 from components.rear_camera import profile as camera_profile
-from components.recipe import Target
+from components.recipe import FIRMWARES, Target
 from components.speed_touch import profile as speed_profile
 from components.themes_menus import profile as themes_profile
 from components.true_fullscreen import profile as fullscreen_profile
@@ -73,6 +73,7 @@ class ComponentSpec:
     service: str | None
     health_checks: tuple[tuple[str, str], ...]
     load_targets: Callable[[str], list[Target]]
+    firmwares: tuple[str, ...] | None = None
 
     @property
     def directory(self) -> Path:
@@ -81,6 +82,14 @@ class ComponentSpec:
     @property
     def deploy_script(self) -> Path:
         return self.directory / "deploy.sh"
+
+    @property
+    def supported_firmwares(self) -> tuple[str, ...]:
+        """Firmware versions this component supports (defaults to all)."""
+        return self.firmwares or FIRMWARES
+
+    def supports_firmware(self, firmware: str) -> bool:
+        return firmware in self.supported_firmwares
 
 
 COMPONENTS: dict[str, ComponentSpec] = {
@@ -106,6 +115,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=wireless_profile.SERVICE,
         health_checks=(("CHECK_DIPO", "active"), ("CHECK_MMS", "active")),
         load_targets=wireless_profile.load_targets,
+        firmwares=("41.02.65.42", "41.03.05.22"),
     ),
     "carlife": ComponentSpec(
         key="carlife",
@@ -115,6 +125,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=carlife_profile.SERVICE,
         health_checks=(("CHECK_CARLIFE", "active"), ("CHECK_HMI", "active")),
         load_targets=carlife_profile.load_targets,
+        firmwares=("41.02.65.42", "41.03.05.22"),
     ),
     "speed": ComponentSpec(
         key="speed",
@@ -142,6 +153,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=camera_profile.SERVICE,
         health_checks=(("CHECK_PARKAID", "active"), ("CHECK_DRIVE", "active")),
         load_targets=camera_profile.load_targets,
+        firmwares=("41.02.65.42", "41.03.05.22"),
     ),
     "themes": ComponentSpec(
         key="themes",
@@ -151,6 +163,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=themes_profile.SERVICE,
         health_checks=(("CHECK_UI_MASTER", "active"),),
         load_targets=themes_profile.load_targets,
+        firmwares=("41.02.65.42", "41.03.05.22"),
     ),
     "cluster": ComponentSpec(
         key="cluster",
@@ -164,6 +177,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
             ("CHECK_CARPLAY", "active"),
         ),
         load_targets=cluster_profile.load_targets,
+        firmwares=("41.02.65.42", "41.03.05.22"),
     ),
 }
 COMPONENT_CHOICES = (*COMPONENTS.keys(), "all")
@@ -186,6 +200,15 @@ def resolve_components(choice: str) -> list[ComponentSpec]:
         if spec not in seen:
             seen.append(spec)
     return seen
+
+
+def split_components_for_firmware(
+    components: list[ComponentSpec], firmware: str
+) -> tuple[list[ComponentSpec], list[ComponentSpec]]:
+    """Split *components* into (supported, unsupported) lists for *firmware*."""
+    supported = [c for c in components if c.supports_firmware(firmware)]
+    unsupported = [c for c in components if not c.supports_firmware(firmware)]
+    return supported, unsupported
 
 
 @dataclass(frozen=True)

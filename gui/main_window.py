@@ -273,6 +273,9 @@ class MainWindow(QMainWindow):
         self._set_busy(False)
         if isinstance(result, tuple) and len(result) == 2 and result[0] == "SCAN_DONE":
             self.nac_tab.handle_scan_results(result[1])
+        elif isinstance(result, tuple) and len(result) == 2 and title.startswith("检查全部组件状态"):
+            firmware, _results = result
+            self.nac_tab.apply_firmware_support(str(firmware))
         self.console.set_progress(100, f"完成: {title}")
         self.console.append_log(f"=== 完成任务: {title} ===")
         self._worker = None

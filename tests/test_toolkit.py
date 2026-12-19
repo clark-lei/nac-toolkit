@@ -19,7 +19,7 @@ from core import engine, esp32_flasher, models, scanner
 
 class ToolkitTests(unittest.TestCase):
     def test_load_all_firmware_targets_and_helpers(self) -> None:
-        self.assertEqual(FIRMWARES, ("41.02.65.42", "41.03.05.22"))
+        self.assertEqual(FIRMWARES, ("41.02.65.40", "41.02.65.42", "41.03.05.22"))
         expected = {
             "fullscreen": (9, 1, 2),
             "wireless": (10, 3, 7),
@@ -32,11 +32,43 @@ class ToolkitTests(unittest.TestCase):
         }
         for fw in FIRMWARES:
             for key, (total, guards, helpers) in expected.items():
+                if fw not in models.COMPONENTS[key].supported_firmwares:
+                    continue
                 with self.subTest(component=key, firmware=fw):
                     targets = models.COMPONENTS[key].load_targets(fw)
                     self.assertEqual(len(targets), total)
                     self.assertEqual(sum(t.guard for t in targets), guards)
                     self.assertEqual(sum(t.is_helper for t in targets), helpers)
+
+    def test_firmware_support_matrix(self) -> None:
+        self.assertEqual(models.COMPONENTS["fullscreen"].supported_firmwares, FIRMWARES)
+        self.assertEqual(models.COMPONENTS["speed"].supported_firmwares, FIRMWARES)
+        self.assertEqual(models.COMPONENTS["debloat"].supported_firmwares, FIRMWARES)
+        for key in ("wireless", "carlife", "camera", "themes", "cluster"):
+            spec = models.COMPONENTS[key]
+            self.assertEqual(spec.supported_firmwares, ("41.02.65.42", "41.03.05.22"))
+            self.assertFalse(spec.supports_firmware("41.02.65.40"))
+            self.assertTrue(spec.supports_firmware("41.03.05.22"))
+
+    def test_41_02_65_40_fullscreen_recipe(self) -> None:
+        targets = models.COMPONENTS["fullscreen"].load_targets("41.02.65.40")
+        self.assertEqual(len(targets), 9)
+        self.assertEqual(sum(t.guard for t in targets), 1)
+        self.assertEqual(sum(t.is_helper for t in targets), 2)
+        by_path = {t.path: t for t in targets}
+        lib_al = by_path["usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0"]
+        self.assertEqual(lib_al.before, "dead66505aa70e6335c747534e4ca3f5fc2fa8dd97e917b85661f9485ac152e7")
+        self.assertEqual(lib_al.after, "a35d71c3505d245ed9e36f9caeeb8a7def7863ab6d20da62232dfab674272db1")
+        lib_hmi = by_path["usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0"]
+        self.assertEqual(lib_hmi.before, "29b94a7a8f1179224c24cce296f5d1fa0bc0aaf94c4996bdb8356d7cbd492138")
+        self.assertEqual(lib_hmi.after, "05a1c66088813edf9623ae43e3db5832c18b4fc2a08527e1481743381314fb24")
+
+    def test_41_02_65_40_speed_and_debloat_match_42(self) -> None:
+        for key in ("speed", "debloat"):
+            directory = models.COMPONENTS[key].directory
+            fw40 = (directory / "41.02.65.40.json").read_bytes()
+            fw42 = (directory / "41.03.05.22.json").read_bytes()
+            self.assertEqual(fw40, fw42, msg=f"{key}: 41.02.65.40 recipe must match 41.03.05.22")
 
     def test_deploy_and_helper_scripts_syntax_and_lf(self) -> None:
         sh_bin = engine.find_sh()

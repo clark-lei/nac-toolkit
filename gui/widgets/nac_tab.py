@@ -99,7 +99,9 @@ class NacTab(QWidget):
         auth_row.addWidget(self.check_all_btn)
         conn_lay.addLayout(auth_row)
 
-        self.device_info_label = QLabel("未连接检查（支持 NAC_SOC_SYS_41.02.65.42_NAC 与 NAC_SOC_SYS_41.03.05.22_NAC）")
+        self.device_info_label = QLabel(
+            "未连接检查（41.02.65.42 / 41.03.05.22 支持全部模块；41.02.65.40 仅支持 03 全屏 / 05 触控 / 07 精简）"
+        )
         self.device_info_label.setStyleSheet("color: #58a6ff; font-size: 12px;")
         conn_lay.addWidget(self.device_info_label)
         root.addWidget(conn_box)
@@ -276,6 +278,16 @@ class NacTab(QWidget):
         ip = self.cand_combo.itemData(idx)
         if ip:
             self.ip_edit.setText(str(ip))
+
+    @Slot(str)
+    def apply_firmware_support(self, firmware: str) -> None:
+        """After a successful check-all, gray out cards not supported by this firmware."""
+        self.device_info_label.setText(f"已连接固件: {firmware}（不支持的模块已置灰）")
+        for card in self._cards.values():
+            if card.spec.supports_firmware(firmware):
+                card.set_unsupported_firmware(None)
+            else:
+                card.set_unsupported_firmware(firmware)
 
     @Slot()
     def _on_check_all_clicked(self) -> None:

@@ -26,6 +26,8 @@ class ComponentCard(QFrame):
     def __init__(self, spec: ComponentSpec, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.spec = spec
+        self._unsupported_firmware: str | None = None
+        self._has_device_backup = False
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.setObjectName("componentCard")
         self.setMinimumSize(240, 148)
@@ -108,16 +110,33 @@ class ComponentCard(QFrame):
         return str(data) if data in ("fullscreen", "hd") else "fullscreen"
 
     def set_busy(self, busy: bool, has_device_backup: bool = False) -> None:
-        self.checkbox.setEnabled(not busy)
-        if self.mode_combo is not None:
-            self.mode_combo.setEnabled(not busy)
-        self.btn_test.setEnabled(not busy)
-        self.btn_untest.setEnabled(not busy)
-        self.btn_install.setEnabled(not busy)
-        self.btn_restore.setEnabled((not busy) and has_device_backup)
         self._has_device_backup = has_device_backup
+        locked = self._unsupported_firmware is not None
+        self.checkbox.setEnabled((not busy) and not locked)
+        if self.mode_combo is not None:
+            self.mode_combo.setEnabled((not busy) and not locked)
+        self.btn_test.setEnabled((not busy) and not locked)
+        self.btn_untest.setEnabled((not busy) and not locked)
+        self.btn_install.setEnabled((not busy) and not locked)
+        self.btn_restore.setEnabled((not busy) and (not locked) and has_device_backup)
+
+    def set_unsupported_firmware(self, firmware: str | None) -> None:
+        """Mark this card as unsupported for the connected firmware (grayed out)."""
+        self._unsupported_firmware = firmware
+        if firmware:
+            self.checkbox.setChecked(False)
+            self.state_badge.setText("固件不支持")
+            self._apply_badge_style(self.state_badge, "#6e7681", "#f0f6fc")
+            self.detail_label.setText(f"该组件暂不支持固件 {firmware}")
+        else:
+            self.state_badge.setText("未检查")
+            self._apply_badge_style(self.state_badge, "#6e7681", "#f0f6fc")
+            self.detail_label.setText("服务: -   |   目标: -")
+        self.set_busy(False, has_device_backup=self._has_device_backup)
 
     def update_status(self, st: ComponentStatus) -> None:
+        if self._unsupported_firmware:
+            return
         label = st.state_label
         if label == "已安装":
             self._apply_badge_style(self.state_badge, "#1f6feb", "#ffffff")
