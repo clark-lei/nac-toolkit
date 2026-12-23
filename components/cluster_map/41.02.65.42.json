@@ -28,6 +28,13 @@
     "helper": "nacu06-cpdec"
   },
   {
+    "path": "opt/nac-cluster-map/nacu06-scale",
+    "permissions": "755",
+    "before": "absent",
+    "after": "7ca8c4ec4b88c7c574e4a186071d2949cfcb88f6720dc965b4166ebdc1c56c93",
+    "helper": "nacu06-scale"
+  },
+  {
     "path": "opt/nac-cluster-map/nacu06-clustermap",
     "permissions": "755",
     "before": "absent",
@@ -38,14 +45,14 @@
     "path": "opt/nac-cluster-map/cluster-run.sh",
     "permissions": "755",
     "before": "absent",
-    "after": "6f54064177db2b1e8e17700343420fc99058b7a9fdbab8d63d2c45a6b7b5faf1",
+    "after": "e86f888e01684a3133d85e28321aa363d6f4e2357ea7916cdeea4e9506ab6115",
     "helper": "cluster-run.sh"
   },
   {
     "path": "opt/nac-cluster-map/config",
     "permissions": "644",
     "before": "absent",
-    "after": "34eba8055d1de9409b96a20ec1d023bf8f707c5ba3cd33731419c6c6819b52c9",
+    "after": "f84711970dc388c62dde8d11b85981f714453a6be833b8993aae292f623f39b0",
     "helper": "config"
   },
   {
@@ -59,14 +66,28 @@
     "path": "etc/systemd/system/nac-cluster-map.service",
     "permissions": "644",
     "before": "absent",
-    "after": "b0ddb449013b84faed4bc1fc560c757f2c63c662b213a261e211b1fd36d535cd",
+    "after": "637ee4be5ef4b05714df8f2ddf6d29f9cfd401255a982393304a62d4e914bc55",
     "helper": "nac-cluster-map.service"
   },
   {
     "path": "etc/systemd/system/oip-pi-dipo.service.d/40-nac-cluster-map-dipo.conf",
     "permissions": "644",
     "before": "absent",
-    "after": "e5da4440adaed2329a25a23217519c84124587043d7e62cb12888d053e62c6ec",
+    "after": "a4edcdfb68beae86382209f8803dbc790689ecaa998c03ec7b61e7959dd006c7",
     "helper": "40-nac-cluster-map-dipo.conf"
+  },
+  {
+    "path": "opt/nac-cluster-map/amap-restore.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "64b13abe020f4ec66cc5b0fe9efa5a7a59596f710619db05e3a1aa52e9c6be0d",
+    "helper": "amap-restore.sh"
+  },
+  {
+    "path": "etc/systemd/system/nac-cluster-amap-restore.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "151a9741a9e9bfbb240f94a285a6ab55329a232aa8178df92ffd561b35e2f72f",
+    "helper": "nac-cluster-amap-restore.service"
   }
 ]

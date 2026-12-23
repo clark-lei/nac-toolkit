@@ -8,7 +8,7 @@ export LC_ALL
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC"
+SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC NAC_SOC_SYS_41.03.06.16_NAC"
 EXPECTED_DISPLAY_PREFIX="U:1920x720"
 SERVICE_NAME="nac-projection-watch.service"
 WANTS_SUBDIR="basic.target.wants"
@@ -165,6 +165,9 @@ list_active_target_mounts() {
         esac
         abs="/$rel"
         canon=$(canonical_target_path "$rel")
+        if carlife_sidebar_mount "$rel"; then
+            continue
+        fi
         if is_mounted_exact "$abs"; then
             echo "$abs"
         fi
@@ -313,6 +316,16 @@ atomic_install_file() {
     mv -f "$tmp" "$dst" || { rm -f "$tmp"; die "mv failed for $dst"; }
 }
 
+carlife_sidebar_mount() {
+    case "$1" in
+        media/*/StatusBar/*.qml)
+            marker="/run/nac-carlife-sidebar/${1##*/}"
+            [ -f "$marker" ] && is_mounted_exact "$(cat "$marker")"
+            ;;
+        *) return 1 ;;
+    esac
+}
+
 run_check() {
     require_stage_profile
     fw=$(get_firmware_version)
@@ -333,7 +346,9 @@ run_check() {
         dst="/$rel"
         if [ -f "$dst" ]; then
             got=$(file_sha256 "$dst")
-            if [ "$got" = "$after" ]; then
+            if [ "$got" = "$after" ] && carlife_sidebar_mount "$rel"; then
+                pending=$((pending + 1))
+            elif [ "$got" = "$after" ]; then
                 installed=$((installed + 1))
             elif [ "$got" = "$before" ]; then
                 pending=$((pending + 1))
@@ -709,6 +724,35 @@ EOF
     fi
     echo "TEST_OK=1"
 }
+
+# 04 can provide the same QML patch with bind mounts. Temporarily release
+# those mounts before handling the physical files, then reconcile ownership.
+if [ "${NACU_SIDEBAR_HANDOFF:-0}" != 1 ] && [ "$ACTION" != check ]; then
+    sidebar=""
+    for base in /tmp/nac-carlife-test/opt/nac-carlife-fullscreen /opt/nac-carlife-fullscreen; do
+        if [ -f "$base/sidebar-runtime.sh" ]; then
+            sidebar="$base/sidebar-runtime.sh"
+            break
+        fi
+    done
+    if [ -n "$sidebar" ] && [ -f /tmp/nacu04-carlife-panels ]; then
+        sh "$sidebar" stop || die "Could not release CarLife sidebar mounts"
+        set -- "$ACTION" --stage "$STAGE_DIR"
+        if [ -n "$BACKUP_DIR" ]; then set -- "$@" --backup "$BACKUP_DIR"; fi
+        if [ "$NO_RESTART" -eq 1 ]; then set -- "$@" --no-restart; fi
+        rc=0
+        NACU_SIDEBAR_HANDOFF=1 sh "$0" "$@" || rc=$?
+        case "$ACTION" in
+            install|untest)
+                if systemctl is-enabled "$SERVICE_NAME" >/dev/null 2>&1; then
+                    systemctl start "$SERVICE_NAME" || rc=1
+                fi
+                ;;
+        esac
+        sh "$sidebar" start >&2 || rc=1
+        exit "$rc"
+    fi
+fi
 
 case "$ACTION" in
     check) run_check ;;

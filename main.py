@@ -52,6 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="fullscreen",
         help="CarLife mode for component 'carlife': fullscreen (1920x720) or hd (1280x720)",
     )
+    parser.add_argument(
+        "--carplay-resolution",
+        choices=("1920x720", "1912x720", "1740x720"),
+        default="1920x720",
+        help="CarPlay resolution for component 'fullscreen': 1920x720, 1912x720, or 1740x720",
+    )
     parser.add_argument("--user", default="root", help="SSH user (default: root)")
     parser.add_argument("--port", type=int, default=22, help="SSH port (default: 22)")
     parser.add_argument("--password", default=None, help="Optional SSH password (used with Paramiko)")
@@ -133,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
             port=args.port,
             password=args.password,
             carlife_mode=args.carlife_mode,
+            carplay_resolution=args.carplay_resolution,
         )
         return 0
 
@@ -157,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
             pc_only_backup=args.pc_only_backup,
             no_reboot=args.no_reboot,
             carlife_mode=args.carlife_mode,
+            carplay_resolution=args.carplay_resolution,
         )
 
     if args.restore:

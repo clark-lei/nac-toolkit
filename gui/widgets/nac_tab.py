@@ -32,6 +32,7 @@ from core.engine import (
 )
 from core.models import COMPONENTS, ComponentStatus, NacCandidate
 from core.scanner import scan_nac_devices
+from core.ssh_terminal import open_ssh_terminal
 from gui.widgets.component_card import ComponentCard
 
 
@@ -56,6 +57,7 @@ class NacTab(QWidget):
 
         # 1. Connection & Scan bar
         conn_box = QGroupBox("车机连接与扫描（确保已连上车机 Wi-Fi 或同一局域网）")
+        self.connection_bar = conn_box
         conn_lay = QVBoxLayout(conn_box)
         conn_lay.setSpacing(6)
 
@@ -100,7 +102,7 @@ class NacTab(QWidget):
         conn_lay.addLayout(auth_row)
 
         self.device_info_label = QLabel(
-            "未连接检查（41.02.65.42 / 41.03.05.22 支持全部模块；41.02.65.40 仅支持 03 全屏 / 05 触控 / 07 精简）"
+            "未连接检查（41.02.65.42 / 41.03.05.22 支持全部模块；41.02.65.40 / 41.03.06.16 支持 03 全屏 / 05 触控 / 07 精简）"
         )
         self.device_info_label.setStyleSheet("color: #58a6ff; font-size: 12px;")
         conn_lay.addWidget(self.device_info_label)
@@ -230,7 +232,7 @@ class NacTab(QWidget):
             self.ip_edit.setText(candidates[0].ip)
         self.cand_combo.blockSignals(False)
 
-    def _conn_params(self) -> tuple[str, int, str, str | None] | None:
+    def connection_params(self) -> tuple[str, int, str, str | None] | None:
         ip = self.ip_edit.text().strip()
         if not ip:
             QMessageBox.warning(self, "缺少车机 IP", "请先点击“扫描局域网车机”或手动填写车机 IP 地址。")
@@ -290,8 +292,15 @@ class NacTab(QWidget):
                 card.set_unsupported_firmware(firmware)
 
     @Slot()
+    def open_terminal(self) -> None:
+        params = self.connection_params()
+        if params:
+            ip, port, user, _ = params
+            self.sig_request_task.emit("打开 SSH 终端", lambda obs: open_ssh_terminal(ip, port, user))
+
+    @Slot()
     def _on_check_all_clicked(self) -> None:
-        params = self._conn_params()
+        params = self.connection_params()
         if not params:
             return
         ip, port, user, pwd = params
@@ -313,7 +322,7 @@ class NacTab(QWidget):
         self._dispatch_action(keys, action)
 
     def _dispatch_action(self, keys: list[str], action: str) -> None:
-        params = self._conn_params()
+        params = self.connection_params()
         if not params:
             return
         ip, port, user, pwd = params
@@ -322,7 +331,14 @@ class NacTab(QWidget):
         pc_only = self.pc_only_chk.isChecked()
         carlife_card = self._cards.get("carlife")
         carlife_mode = carlife_card.selected_mode() if carlife_card is not None else "fullscreen"
-        mode_line = f"\nCarLife 模式：{carlife_mode}" if "carlife" in keys else ""
+        fullscreen_card = self._cards.get("fullscreen")
+        carplay_resolution = fullscreen_card.selected_resolution() if fullscreen_card is not None else "1920x720"
+        mode_lines = []
+        if "fullscreen" in keys:
+            mode_lines.append(f"CarPlay 分辨率：{carplay_resolution}")
+        if "carlife" in keys:
+            mode_lines.append(f"CarLife 模式：{carlife_mode}")
+        mode_line = ("\n" + "\n".join(mode_lines)) if mode_lines else ""
 
         if action in ("install", "restore_device"):
             act_cn = "持久化安装（自动备份）" if action == "install" else "从车机 /opt 备份还原"
@@ -343,6 +359,7 @@ class NacTab(QWidget):
                 port=port,
                 password=pwd,
                 carlife_mode=carlife_mode,
+                carplay_resolution=carplay_resolution,
                 observer=obs,
             )
             self.sig_request_task.emit(f"RAM 测试 ({comp_arg})", job)
@@ -359,6 +376,7 @@ class NacTab(QWidget):
                 pc_only_backup=pc_only,
                 no_reboot=no_reboot,
                 carlife_mode=carlife_mode,
+                carplay_resolution=carplay_resolution,
                 observer=obs,
             )
             self.sig_request_task.emit(f"持久化安装 ({comp_arg})", job)
@@ -376,7 +394,7 @@ class NacTab(QWidget):
 
     @Slot()
     def _on_restore_pc_clicked(self) -> None:
-        params = self._conn_params()
+        params = self.connection_params()
         if not params:
             return
         ip, port, user, pwd = params

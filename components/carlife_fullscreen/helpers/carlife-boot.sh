@@ -8,6 +8,7 @@ export LC_ALL
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
+BASE_DIR=$(dirname "$0")
 T=${NACU_TMP:-/tmp}
 REQ04="$T/nacu04-carlife-panels"
 TEST_MODE_FILE="$T/nac-carlife-mode"
@@ -15,11 +16,10 @@ OPT_DIR="/opt/nac-carlife-fullscreen"
 OPT_CFG="$OPT_DIR/config"
 OPT_MODE_FILE="$OPT_DIR/mode"
 RUN_DIR="/run/nac-carlife"
+WIDE_ENV="/run/nac-carlife-wide.env"
 
 LIB_AL="/usr/lib/ovip/Conn/libCarLifeAL.so.1.0.0"
 LIB_HMI="/usr/share/ovip/CarLifeHMILib/libCarLifeHMILib.so.1.0.0"
-SIDEBAR_AWK="/opt/nac-carplay-fullscreen/sidebar-state.awk"
-SIDEBAR_SVC="nac-carplay-sidebar-picking.service"
 
 # Patched 1920x720 HMI hashes (41.02.65.42 and 41.03.05.22)
 HMI_FS_4102="b73d05ec212faf7fd96eb2dbd14cfac9f8539056d3e17d2af03c255f7b9b4dbe"
@@ -35,12 +35,6 @@ unmount_run_overlays() {
     fi
     if [ -f "$RUN_DIR/hmi.mounted" ] && is_mounted_exact "$LIB_HMI"; then
         umount "$LIB_HMI" 2>/dev/null || umount -l "$LIB_HMI" 2>/dev/null || true
-    fi
-    if [ -f "$RUN_DIR/awk.mounted" ] && is_mounted_exact "$SIDEBAR_AWK"; then
-        umount "$SIDEBAR_AWK" 2>/dev/null || umount -l "$SIDEBAR_AWK" 2>/dev/null || true
-        if systemctl is-active "$SIDEBAR_SVC" >/dev/null 2>&1; then
-            systemctl restart "$SIDEBAR_SVC" 2>/dev/null || true
-        fi
     fi
     rm -rf "$RUN_DIR"
 }
@@ -73,7 +67,18 @@ write_hex4() {
     file="$1"
     off="$2"
     oct="$3"
-    printf "$oct" | dd of="$file" bs=1 count=4 seek="$off" conv=notrunc 2>/dev/null
+    # NAC BusyBox dd lacks conv=notrunc. Preserve all bytes around the edit.
+    patched="$file.new"
+    if (
+        head -c "$off" "$file" &&
+        printf "$oct" &&
+        tail -c "+$((off + 5))" "$file"
+    ) > "$patched" && [ "$(wc -c < "$patched")" -eq "$(wc -c < "$file")" ]; then
+        mv -f "$patched" "$file"
+    else
+        rm -f "$patched"
+        return 1
+    fi
 }
 
 apply_hd_overlays() {
@@ -105,25 +110,9 @@ apply_hd_overlays() {
     fi
 }
 
-bridge_legacy_sidebar_picking() {
-    # Only bridge if legacy 01 sidebar-picking is installed WITHOUT 03 projection-watch.sh.
-    [ -f /opt/nac-true-fullscreen/projection-watch.sh ] && return 0
-    [ -f /tmp/nac-true-fullscreen-test/opt/nac-true-fullscreen/projection-watch.sh ] && return 0
-    [ -f "$SIDEBAR_AWK" ] || return 0
-    grep -q 'INTERNET_4033' "$SIDEBAR_AWK" 2>/dev/null && return 0
-
-    mkdir -p "$RUN_DIR" || return 0
-    sed 's/INTERNET_0008/(INTERNET_0008|INTERNET_4033)/g' "$SIDEBAR_AWK" > "$RUN_DIR/sidebar-state.awk" || return 0
-    chmod 644 "$RUN_DIR/sidebar-state.awk" 2>/dev/null || true
-    if mount --bind "$RUN_DIR/sidebar-state.awk" "$SIDEBAR_AWK" 2>/dev/null; then
-        : > "$RUN_DIR/awk.mounted"
-        if systemctl is-active "$SIDEBAR_SVC" >/dev/null 2>&1; then
-            systemctl restart "$SIDEBAR_SVC" 2>/dev/null || true
-        fi
-    fi
-}
-
 do_boot() {
+    rm -f "$WIDE_ENV"
+    sh "$BASE_DIR/sidebar-runtime.sh" stop || return 1
     unmount_run_overlays
     mode=$(resolve_mode)
     if [ "$mode" = "hd" ]; then
@@ -131,11 +120,16 @@ do_boot() {
         apply_hd_overlays
     else
         echo 1 > "$REQ04.new" && mv -f "$REQ04.new" "$REQ04"
-        bridge_legacy_sidebar_picking
+        sh "$BASE_DIR/sidebar-runtime.sh" start || return 1
+        [ -r "$BASE_DIR/libnac-carlife-wide.so" ] || return 1
+        printf 'LD_PRELOAD=%s/libnac-carlife-wide.so\n' "$BASE_DIR" > "$WIDE_ENV.new" &&
+            mv -f "$WIDE_ENV.new" "$WIDE_ENV"
     fi
 }
 
 do_undo() {
+    rm -f "$WIDE_ENV" "$WIDE_ENV.new"
+    sh "$BASE_DIR/sidebar-runtime.sh" stop || return 1
     rm -f "$REQ04"
     unmount_run_overlays
 }

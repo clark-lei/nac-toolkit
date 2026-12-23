@@ -70,14 +70,14 @@ class ComponentCard(QFrame):
         self.detail_label = QLabel("服务: -   |   目标: -")
         self.detail_label.setStyleSheet("color: #8b949e; font-size: 11px; background-color: transparent;")
         detail_row.addWidget(self.detail_label, 1)
-
-        self.mode_combo: QComboBox | None = None
-        if spec.key == "carlife":
-            self.mode_combo = QComboBox()
-            self.mode_combo.setStyleSheet("font-size: 11px; padding: 1px 6px;")
-            self.mode_combo.addItem("1920x720 全屏（默认）", "fullscreen")
-            self.mode_combo.addItem("1280x720 高清（原比例）", "hd")
-            detail_row.addWidget(self.mode_combo)
+        self.resolution_combo: QComboBox | None = None
+        if spec.key == "fullscreen":
+            self.resolution_combo = QComboBox()
+            self.resolution_combo.setStyleSheet("font-size: 11px; padding: 1px 6px;")
+            self.resolution_combo.addItem("1920×720 全屏（默认）", "1920x720")
+            self.resolution_combo.addItem("1912×720（解决偏右）", "1912x720")
+            self.resolution_combo.addItem("1740×720（DS9）", "1740x720")
+            detail_row.addWidget(self.resolution_combo)
         root.addLayout(detail_row)
 
         actions = QHBoxLayout()
@@ -95,6 +95,9 @@ class ComponentCard(QFrame):
             (self.btn_restore, "restore_device"),
         ):
             btn.clicked.connect(lambda _=False, a=act: self.sig_action.emit(self.spec.key, a))
+            if spec.key in ("themes", "camera") and act in ("test", "untest", "install"):
+                btn.hide()
+                continue
             actions.addWidget(btn)
         root.addLayout(actions)
 
@@ -104,17 +107,20 @@ class ComponentCard(QFrame):
         )
 
     def selected_mode(self) -> str:
-        if self.mode_combo is None:
-            return "fullscreen"
-        data = self.mode_combo.currentData()
-        return str(data) if data in ("fullscreen", "hd") else "fullscreen"
+        return "fullscreen"
+
+    def selected_resolution(self) -> str:
+        if self.resolution_combo is None:
+            return "1920x720"
+        data = self.resolution_combo.currentData()
+        return str(data) if data in ("1920x720", "1912x720", "1740x720") else "1920x720"
 
     def set_busy(self, busy: bool, has_device_backup: bool = False) -> None:
         self._has_device_backup = has_device_backup
         locked = self._unsupported_firmware is not None
         self.checkbox.setEnabled((not busy) and not locked)
-        if self.mode_combo is not None:
-            self.mode_combo.setEnabled((not busy) and not locked)
+        if self.resolution_combo is not None:
+            self.resolution_combo.setEnabled((not busy) and not locked)
         self.btn_test.setEnabled((not busy) and not locked)
         self.btn_untest.setEnabled((not busy) and not locked)
         self.btn_install.setEnabled((not busy) and not locked)

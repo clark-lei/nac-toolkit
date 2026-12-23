@@ -7,14 +7,16 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtGui import QAction, QColor, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QMainWindow, QMessageBox, QSplitter, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QPushButton, QSplitter, QTabWidget, QVBoxLayout, QWidget
 
 from components.recipe import FIRMWARES
 from core.models import VERSION
+from gui.widgets.cluster_tab import ClusterTab
 from gui.widgets.donate_tab import DonateTab
 from gui.widgets.esp32_tab import Esp32Tab
 from gui.widgets.log_console import LogConsole
 from gui.widgets.nac_tab import NacTab
+from gui.widgets.stock_extract_tab import StockExtractTab
 from gui.workers import QtObserver, TaskWorker
 
 def _ensure_check_icon() -> str:
@@ -195,11 +197,26 @@ class MainWindow(QMainWindow):
         splitter = QSplitter(Qt.Orientation.Vertical)
         self.tabs = QTabWidget()
         self.nac_tab = NacTab()
+        self.cluster_tab = ClusterTab(self.nac_tab.connection_params)
         self.esp32_tab = Esp32Tab()
         self.donate_tab = DonateTab()
+        self.stock_tab = StockExtractTab(self.nac_tab.connection_params)
         self.tabs.addTab(self.nac_tab, "1. NAC 车机功能增强 (41.02 / 41.03)")
-        self.tabs.addTab(self.esp32_tab, "2. ESP32-S3 解锁刷录 (open-my-nac)")
-        self.tabs.addTab(self.donate_tab, "3. ☕ 请作者喝一杯 (自愿)")
+        self.tabs.addTab(self.cluster_tab, "2. 仪表调校")
+        self.tabs.addTab(self.esp32_tab, "3. ESP32-S3 解锁刷录 (open-my-nac)")
+        self.tabs.addTab(self.donate_tab, "4. ☕ 请作者喝一杯 (自愿)")
+        self.tabs.addTab(self.stock_tab, "5. 固件提取 (适配新固件)")
+
+        self.ssh_tab = QWidget()
+        ssh_layout = QVBoxLayout(self.ssh_tab)
+        ssh_layout.addWidget(QLabel("选择车机或填写 IP 后，打开系统终端登录。需要密码时在终端输入。"))
+        self.ssh_btn = QPushButton("打开 SSH 终端")
+        self.ssh_btn.setProperty("accent", True)
+        self.ssh_btn.clicked.connect(self.nac_tab.open_terminal)
+        ssh_layout.addWidget(self.ssh_btn, alignment=Qt.AlignmentFlag.AlignLeft)
+        ssh_layout.addStretch()
+        ssh_tab_index = self.tabs.addTab(self.ssh_tab, "6. 直连车机，高手使用")
+        self.tabs.setTabVisible(ssh_tab_index, False)
 
         self.console = LogConsole()
         splitter.addWidget(self.tabs)
@@ -213,12 +230,23 @@ class MainWindow(QMainWindow):
         self._observer.sig_progress.connect(self.console.set_progress)
         self._observer.sig_component_status.connect(self.nac_tab.on_component_status)
 
+        self.tabs.currentChanged.connect(self._share_connection_bar)
+        self.cluster_tab.sig_request_task.connect(self._start_task)
+        self.stock_tab.sig_request_task.connect(self._start_task)
         self.nac_tab.sig_request_task.connect(self._start_task)
         self.nac_tab.sig_cancel_task.connect(self._cancel_scan)
         self.esp32_tab.sig_request_task.connect(self._start_task)
         self.esp32_tab.sig_go_nac_tab.connect(lambda: self.tabs.setCurrentWidget(self.nac_tab))
 
         self.console.append_log(f"NAC CN Wave 4 & ESP32-S3 Toolkit v{VERSION} 已就绪。")
+
+    def _share_connection_bar(self, index):
+        page = self.tabs.widget(index)
+        parent = page if page in (self.cluster_tab, self.stock_tab, self.ssh_tab) else self.nac_tab
+        bar = self.nac_tab.connection_bar
+        if bar.parentWidget() is not parent:
+            parent.layout().insertWidget(0, bar)
+            bar.show()
 
     def _build_help_menu(self) -> None:
         """Top-right help menu exposing the About dialog."""
@@ -239,8 +267,11 @@ class MainWindow(QMainWindow):
         )
 
     def _set_busy(self, busy: bool, *, scanning: bool = False) -> None:
+        self.ssh_btn.setEnabled(not busy)
         self.nac_tab.set_busy(busy, scanning=scanning)
         self.esp32_tab.set_busy(busy)
+        self.cluster_tab.setEnabled(not busy)
+        self.stock_tab.set_busy(busy)
 
     @Slot()
     def _cancel_scan(self) -> None:

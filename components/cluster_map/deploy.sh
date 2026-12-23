@@ -11,6 +11,7 @@ export PATH
 SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC"
 SERVICE_NAME="nac-cluster-map.service"
 CPDEC_SERVICE="nac-cluster-cpdec.service"
+AMAP_SERVICE="nac-cluster-amap-restore.service"
 DIPO_DROPIN_NAME="40-nac-cluster-map-dipo.conf"
 WORK_BASE="/tmp/nac-cn-wave4-cluster"
 LOCK_DIR="/tmp/nac-cn-wave4-cluster.lock"
@@ -154,6 +155,7 @@ list_active_target_mounts() {
 
 cleanup_runtime_state() {
     rm -f /tmp/nacu06-cpalt /tmp/nacu06-cp.sock /tmp/nacu06-cluster-frame \
+          /tmp/nacu06-cluster-frame-800 \
           /tmp/nacu06-nomap /tmp/nacu06-cpalt.h264 2>/dev/null || true
 }
 
@@ -251,6 +253,28 @@ ensure_rw_for_rel() {
     esac
 }
 
+sync_preload() {
+    # Installer-only helper: rebuild the shared LD_PRELOAD list outside any
+    # systemd start transaction.  The caller must run daemon-reload afterwards.
+    # Never invoke this from oip-pi-dipo.service ExecStartPre.
+    zz=/etc/systemd/system/oip-pi-dipo.service.d/zz-nacu-preload.conf
+    libs=""
+    [ -f /opt/nac-cluster-map/libnacu06cpalt.so ] && libs="/opt/nac-cluster-map/libnacu06cpalt.so"
+    if [ -f /opt/nac-wireless-carplay/libnacu02dipo.so ]; then
+        libs="${libs:+$libs:}/opt/nac-wireless-carplay/libnacu02dipo.so"
+        if [ -f /opt/nac-wireless-carplay/libfdk_eld_enc.so ]; then
+            libs="$libs:/opt/nac-wireless-carplay/libfdk_eld_enc.so"
+        fi
+    fi
+    if [ -n "$libs" ]; then
+        mkdir -p /etc/systemd/system/oip-pi-dipo.service.d 2>/dev/null || true
+        printf '[Service]\nEnvironment="LD_PRELOAD=%s"\n' "$libs" > "$zz.new" 2>/dev/null \
+            && mv -f "$zz.new" "$zz" 2>/dev/null
+    else
+        rm -f "$zz" 2>/dev/null || true
+    fi
+}
+
 ensure_dir_tracked() {
     dir="$1"
     [ -d "$dir" ] && return 0
@@ -294,27 +318,6 @@ atomic_install_file() {
     fi
     cmp -s "$src" "$tmp" || { rm -f "$tmp"; die "Verification cmp failed for $dst"; }
     mv -f "$tmp" "$dst" || { rm -f "$tmp"; die "mv failed for $dst"; }
-}
-
-collect_existing_dipo_preload() {
-    found=""
-    for dir in /etc/systemd/system/oip-pi-dipo.service.d /run/systemd/system/oip-pi-dipo.service.d; do
-        [ -d "$dir" ] || continue
-        for f in "$dir"/*.conf; do
-            [ -f "$f" ] || continue
-            [ "${f##*/}" = "$DIPO_DROPIN_NAME" ] && continue
-            val=$(sed -n 's/^Environment="\{0,1\}LD_PRELOAD=\([^"]*\)"\{0,1\}$/\1/p' "$f" | tail -n 1)
-            if [ -n "$val" ]; then
-                for item in $val; do
-                    case " $found " in
-                        *" $item "*) ;;
-                        *) found="$found${found:+ }$item" ;;
-                    esac
-                done
-            fi
-        done
-    done
-    echo "$found"
 }
 
 run_check() {
@@ -515,7 +518,7 @@ run_install() {
     done < "$STAGE_DIR/profile.tsv"
 
     wants_dir="/etc/systemd/system/multi-user.target.wants"
-    for svc in "$CPDEC_SERVICE" "$SERVICE_NAME"; do
+    for svc in "$CPDEC_SERVICE" "$SERVICE_NAME" "$AMAP_SERVICE"; do
         wants_link="$wants_dir/$svc"
         if [ ! -L "$wants_link" ]; then
             ensure_rw_for_rel "etc/dummy"
@@ -536,9 +539,9 @@ run_install() {
         [ "$got" = "$after" ] || die "Post-install SHA mismatch on $dst: $got != $after"
     done < "$STAGE_DIR/profile.tsv"
 
-    if [ -f /etc/systemd/system/oip-pi-dipo.service.d/30-nac-wireless-carplay-dipo.conf ]; then
-        echo "NOTE: 30-nac-wireless-carplay-dipo.conf detected; wired CarPlay is recommended with cluster map."
-    fi
+    # Keep the shared LD_PRELOAD of oip-pi-dipo.service in sync (the wireless
+    # feature shares this drop-in file with us).
+    sync_preload
 
     systemctl daemon-reload || true
     echo "INSTALL_PENDING_APPLIED=$pending_count"
@@ -579,6 +582,7 @@ run_restore() {
 
     systemctl stop "$SERVICE_NAME" 2>/dev/null || true
     systemctl stop "$CPDEC_SERVICE" 2>/dev/null || true
+    systemctl stop "$AMAP_SERVICE" 2>/dev/null || true
     cleanup_runtime_state
 
     while IFS="$(printf '\t')" read -r bsha rel; do
@@ -601,7 +605,7 @@ run_restore() {
         fi
     done < "$BACKUP_DIR/before.tsv"
 
-    for svc in "$SERVICE_NAME" "$CPDEC_SERVICE"; do
+    for svc in "$SERVICE_NAME" "$CPDEC_SERVICE" "$AMAP_SERVICE"; do
         wants_link="/etc/systemd/system/multi-user.target.wants/$svc"
         if [ -L "$wants_link" ] || [ -e "$wants_link" ]; then
             ensure_rw_for_rel "etc/dummy"
@@ -617,6 +621,10 @@ run_restore() {
         done
     fi
     rmdir /opt/nac-cluster-map 2>/dev/null || true
+
+    # Our files are gone: rebuild the shared LD_PRELOAD drop-in so the
+    # wireless feature (if installed) keeps working through the same file.
+    sync_preload
     rmdir /etc/systemd/system/oip-pi-dipo.service.d 2>/dev/null || true
 
     systemctl daemon-reload || true
@@ -638,12 +646,19 @@ run_untest() {
 
     cleanup_runtime_state
 
+    if is_mounted_exact /opt/nac-cluster-map/config; then
+        umount /opt/nac-cluster-map/config || umount -l /opt/nac-cluster-map/config || true
+    fi
     if is_mounted_exact "$TEST_DIR"; then
         umount "$TEST_DIR" || umount -l "$TEST_DIR" || true
     fi
     rm -rf "$TEST_DIR"
 
+    sh "$STAGE_DIR/dipo-ram-preload.sh" || die "Failed to reconcile DIPO RAM preload"
     systemctl daemon-reload || true
+    if [ -f "/etc/systemd/system/$SERVICE_NAME" ]; then
+        systemctl start "$CPDEC_SERVICE" "$SERVICE_NAME" 2>/dev/null || true
+    fi
     if [ "$NO_RESTART" -eq 0 ]; then
         systemctl stop ovip-sys-conn-carplayapplication.service 2>/dev/null || true
         systemctl restart oip-pi-dipo.service || true
@@ -658,24 +673,17 @@ run_test() {
     verify_platform
     [ -e /dev/fb2 ] || die "Missing /dev/fb2 on this NAC (no instrument cluster framebuffer)"
     [ -e /dev/mxc_ipu ] || die "Missing /dev/mxc_ipu on this NAC"
-    run_untest >/dev/null 2>&1 || true
+    run_untest >/dev/null 2>&1 || die "Failed to remove previous RAM overlays"
 
     mkdir -p "$TEST_DIR" || die "Failed to create $TEST_DIR"
     mount -t tmpfs -o size=12M tmpfs "$TEST_DIR" || die "Failed to mount tmpfs at $TEST_DIR"
     cp -a "$STAGE_DIR/files/." "$TEST_DIR/" || die "Failed to copy payload to tmpfs"
 
     base="$TEST_DIR/opt/nac-cluster-map"
-    chmod 755 "$base/libnacu06cpalt.so" "$base/nacu06-cpdec" "$base/nacu06-clustermap" "$base/cluster-run.sh"
+    chmod 755 "$base/libnacu06cpalt.so" "$base/nacu06-cpdec" "$base/nacu06-clustermap" "$base/cluster-run.sh" "$base/nacu06-scale"
     chmod 644 "$base/config"
 
     mkdir -p /run/systemd/system /run/systemd/system/oip-pi-dipo.service.d
-
-    existing_preload=$(collect_existing_dipo_preload)
-    if [ -n "$existing_preload" ]; then
-        dipo_preload="$existing_preload $base/libnacu06cpalt.so"
-    else
-        dipo_preload="$base/libnacu06cpalt.so"
-    fi
 
     sh "$base/cluster-run.sh" init-cp "$base"
 
@@ -709,13 +717,18 @@ EOF
 
     cat > "/run/systemd/system/oip-pi-dipo.service.d/$DIPO_DROPIN_NAME" <<EOF
 [Service]
-ExecStartPre=/bin/sh $base/cluster-run.sh init-cp $base
-Environment="LD_PRELOAD=$dipo_preload"
+ExecStartPre=-/bin/sh $base/cluster-run.sh init-cp $base
 EOF
 
+    sh "$STAGE_DIR/dipo-ram-preload.sh" || die "Failed to reconcile DIPO RAM preload"
     systemctl daemon-reload
-    systemctl start "$CPDEC_SERVICE"
-    systemctl start "$SERVICE_NAME"
+    if [ -f /opt/nac-cluster-map/config ]; then
+        # /etc/systemd/system units shadow /run/systemd/system when persistently installed;
+        # bind-mount the RAM config over /opt so the installed units pick up the test parameters.
+        mount --bind "$base/config" /opt/nac-cluster-map/config || die "Failed to bind-mount RAM config over /opt/nac-cluster-map/config"
+    fi
+    systemctl restart "$CPDEC_SERVICE"
+    systemctl restart "$SERVICE_NAME"
     if [ "$NO_RESTART" -eq 0 ]; then
         systemctl stop ovip-sys-conn-carplayapplication.service 2>/dev/null || true
         systemctl restart oip-pi-dipo.service

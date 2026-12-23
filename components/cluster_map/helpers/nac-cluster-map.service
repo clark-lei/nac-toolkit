@@ -6,6 +6,8 @@ After=dlt.service nac-cluster-cpdec.service
 
 [Service]
 ExecStart=/bin/sh -c 'until test -x /opt/nac-cluster-map/cluster-run.sh; do usleep 100000; done; exec /bin/sh /opt/nac-cluster-map/cluster-run.sh display /opt/nac-cluster-map'
+# however the program ends: no flag left for the navigation hook
+ExecStopPost=-/bin/rm -f /tmp/nacu06-nomap
 TimeoutStopSec=10
 StandardOutput=null
 Restart=always

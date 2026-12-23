@@ -9,7 +9,7 @@ from components.recipe import FIRMWARES, HASH_RE, ProfileError, Target, load_tar
 DIRECTORY = Path(__file__).resolve().parent
 SERVICE = "nac-cluster-map.service"
 CPDEC_SERVICE = "nac-cluster-cpdec.service"
-EXPECTED_COUNT = 10
+EXPECTED_COUNT = 13
 EXPECTED_GUARDS = 2
 
 

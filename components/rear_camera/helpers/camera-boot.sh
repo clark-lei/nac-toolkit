@@ -37,7 +37,11 @@ esac
 
 up() { { read -r up_s up_r < /proc/uptime; } 2>/dev/null || { echo 0; return; }; echo "${up_s%%.*}"; }
 say() { echo "$(up) $MODE: $*" >> "$LOG" 2>/dev/null; echo "rear-camera: $*"; }
-bound() { awk -v p="$QML" '$2 == p { f = 1 } END { exit !f }' /proc/mounts 2>/dev/null; }
+qml_real() { readlink -f "$QML" 2>/dev/null || echo "$QML"; }
+bound() {
+    qr=$(qml_real)
+    awk -v p1="$QML" -v p2="$qr" '$2 == p1 || $2 == p2 { f = 1 } END { exit !f }' /proc/mounts 2>/dev/null
+}
 
 record() {
     mkdir -p "$ST" 2>/dev/null
@@ -97,8 +101,9 @@ full_of() {
 
 qml_off() {
     qo_k=0
+    qr=$(qml_real)
     while bound && [ "$qo_k" -lt 4 ]; do
-        umount "$QML" 2>/dev/null || umount -l "$QML" 2>/dev/null || true
+        umount "$qr" 2>/dev/null || umount "$QML" 2>/dev/null || umount -l "$qr" 2>/dev/null || umount -l "$QML" 2>/dev/null || true
         qo_k=$((qo_k + 1))
     done
     ! bound

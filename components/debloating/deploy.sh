@@ -8,7 +8,7 @@ export LC_ALL
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC"
+SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC NAC_SOC_SYS_41.03.06.16_NAC"
 THERMO_UNITS="top.service topmem.service ovip-sys-gmem-info.service ovip-sys-diskfree-statistic.service"
 DROPIN_NAME="30-nac-debloating-off.conf"
 WORK_BASE="/tmp/nac-cn-wave4-debloating"

@@ -8,7 +8,7 @@ from components.recipe import FIRMWARES, HASH_RE, ProfileError, Target, load_tar
 
 DIRECTORY = Path(__file__).resolve().parent
 SERVICE = "nac-wireless-cp.service"
-EXPECTED_COUNT = 10
+EXPECTED_COUNT = {"41.02.65.42": 10, "41.03.05.22": 11}
 EXPECTED_GUARDS = 3
 
 
@@ -18,7 +18,7 @@ def load_targets(firmware: str) -> list[Target]:
         DIRECTORY,
         firmware,
         firmwares=FIRMWARES,
-        expected_count=EXPECTED_COUNT,
+        expected_count=EXPECTED_COUNT.get(firmware),
         expected_guards=EXPECTED_GUARDS,
     )
 

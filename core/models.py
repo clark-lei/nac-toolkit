@@ -96,7 +96,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
     "fullscreen": ComponentSpec(
         key="fullscreen",
         title="全屏 CarPlay (03)",
-        description="1920x720 铺满全屏，Qt 共享内存监听隐藏原厂侧栏并与倒车界面联动。",
+        description="支持 1920x720 / 1912x720(解决偏右) / 1740x720(DS9) 协商上报，Qt 共享内存隐藏侧栏并与倒车联动。",
         subpath="true_fullscreen",
         service=fullscreen_profile.SERVICE,
         health_checks=(
@@ -109,8 +109,8 @@ COMPONENTS: dict[str, ComponentSpec] = {
     ),
     "wireless": ComponentSpec(
         key="wireless",
-        title="无线 CarPlay (02)-未调通，不建议安装",
-        description="Wi-Fi + 蓝牙自动触发无线 CarPlay（已重定位国内 libiap.so 偏移）。",
+        title="无线 CarPlay (02)",
+        description="Wi-Fi + 蓝牙自动触发无线 CarPlay（已重定位国内 libiap.so 偏移）。可以使用，但是很卡，建议使用有线carplay",
         subpath="wireless_carplay",
         service=wireless_profile.SERVICE,
         health_checks=(("CHECK_DIPO", "active"), ("CHECK_MMS", "active")),
@@ -119,8 +119,8 @@ COMPONENTS: dict[str, ComponentSpec] = {
     ),
     "carlife": ComponentSpec(
         key="carlife",
-        title="百度 CarLife (04)-可以尝试-可能出现字体发虚",
-        description="默认 1920x720 全屏（联动 03 隐藏侧栏），支持一键切回 1280x720 原比例高清。",
+        title="百度 CarLife (04)",
+        description="默认 1920x720 原生全屏（可独立隐藏侧栏），支持一键切回 1280x720 原比例高清。",
         subpath="carlife_fullscreen",
         service=carlife_profile.SERVICE,
         health_checks=(("CHECK_CARLIFE", "active"), ("CHECK_HMI", "active")),
@@ -147,7 +147,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
     ),
     "camera": ComponentSpec(
         key="camera",
-        title="倒车影像全屏与锐化 (08)-无效-不建议安装",
+        title="倒车影像全屏与锐化 (08)",
         description="OpenGL ES2 倒车滤波与全宽视图（建议先 --test 实车验证）。",
         subpath="rear_camera",
         service=camera_profile.SERVICE,
@@ -157,7 +157,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
     ),
     "themes": ComponentSpec(
         key="themes",
-        title="Pixel 主题扩展 (09)-无效-不建议安装",
+        title="Pixel 主题扩展 (09)",
         description="开机无损挂载互换 3/5 号主题，并新增 7 SAPPHIRE / 8 CASHMERE。",
         subpath="themes_menus",
         service=themes_profile.SERVICE,
@@ -167,7 +167,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
     ),
     "cluster": ComponentSpec(
         key="cluster",
-        title="仪表台导航投屏 (06)-仪表台字体会放大，车机很卡，不建议安装",
+        title="仪表台导航投屏 (06)",
         description="CarPlay 仪表副屏地图投屏解码与 800x480 适配（建议先 --test 实车验证）。",
         subpath="cluster_map",
         service=cluster_profile.SERVICE,

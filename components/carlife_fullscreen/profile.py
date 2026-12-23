@@ -8,8 +8,8 @@ from components.recipe import FIRMWARES, HASH_RE, ProfileError, Target, load_tar
 
 DIRECTORY = Path(__file__).resolve().parent
 SERVICE = "nac-carlife-fullscreen.service"
-EXPECTED_COUNT = 7
-EXPECTED_GUARDS = 2
+EXPECTED_COUNT = 17
+EXPECTED_GUARDS = 3
 MODE_CHOICES = ("fullscreen", "hd")
 
 

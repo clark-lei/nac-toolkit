@@ -1,0 +1,17 @@
+# NAC CN Wave 4 - 06 CarPlay cluster: restore the OEM Amap frame on the
+# instrument cluster after a CarPlay session ends (CN builds). See
+# amap-restore.sh: it acts only when fb2 has the expected double-buffer
+# layout, so it stays idle (harmless) on unverified firmwares.
+[Unit]
+Description=NAC CN Wave 4 06: restore OEM Amap fb2 buffer after CarPlay ends
+ConditionPathExists=!/run/prohibit_service_start
+After=nac-cluster-map.service
+
+[Service]
+ExecStart=/bin/sh -c 'until test -e /opt/nac-cluster-map/amap-restore.sh; do usleep 100000; done; exec /bin/sh /opt/nac-cluster-map/amap-restore.sh'
+Restart=always
+RestartSec=3
+StandardOutput=null
+
+[Install]
+WantedBy=multi-user.target

@@ -5,7 +5,7 @@
 #   hires=1          draw camera views at native output size
 #   full=1           full-width camera screen on 1920x720 WHD (with true_fullscreen bottom bar support)
 #   fullw=1539       main view width in full mode (819..1539)
-#   shader=bilinear  camera filter: stock, bilinear, sharp, or easu
-#   rcas=0           extra sharpening in window pass (0..100)
+#   shader=easu      camera filter: stock, bilinear, sharp, or easu
+#   rcas=40          extra sharpening in window pass (0..100)
 #   trace=1          log camera frame stats to /tmp/nacu08-cam.log
-WORDS="hires=1 full=1 fullw=1539 trace=1 shader=bilinear rcas=0"
+WORDS="hires=1 full=1 fullw=1539 trace=1 shader=easu rcas=40"

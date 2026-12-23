@@ -14,6 +14,8 @@ WANTS_SUBDIR="multi-user.target.wants"
 WORK_BASE="/tmp/nac-cn-wave4-carlife"
 LOCK_DIR="/tmp/nac-cn-wave4-carlife.lock"
 TEST_DIR="/tmp/nac-carlife-test"
+WIDE_DROPIN="etc/systemd/system/oip-pi-carlife.service.d/50-nac-carlife-wide.conf"
+RAM_WIDE_DROPIN="/run/systemd/system/oip-pi-carlife.service.d/50-nac-carlife-wide.conf"
 
 LIB_AL_REL="usr/lib/ovip/Conn/libCarLifeAL.so.1.0.0"
 LIB_HMI_REL="usr/share/ovip/CarLifeHMILib/libCarLifeHMILib.so.1.0.0"
@@ -575,6 +577,7 @@ run_restore() {
 
     while IFS="$(printf '\t')" read -r bsha rel; do
         [ -n "$rel" ] || continue
+        [ "$rel" != usr/lib/libCarlifeService.so ] || continue
         dst="/$rel"
         ensure_rw_for_rel "$rel"
         if [ "$bsha" = "absent" ]; then
@@ -592,6 +595,26 @@ run_restore() {
             atomic_install_file "$src" "$dst" "$mode"
         fi
     done < "$BACKUP_DIR/before.tsv"
+
+    # Older 04 backups predate the native-wide and sidebar runtime files.
+    while IFS="$(printf '\t')" read -r before after mode rel; do
+        case "$rel" in
+            "$WIDE_DROPIN"|opt/nac-carlife-fullscreen/libnac-carlife-wide.so|opt/nac-carlife-fullscreen/sidebar-*.sh|opt/nac-carlife-fullscreen/sidebar.tsv|opt/nac-carlife-fullscreen/*WHDScreenUILogicZ5*.qml)
+                [ "$before" = absent ] || continue
+                if ! awk -F '\t' -v p="$rel" '$2 == p { found=1 } END { exit !found }' "$BACKUP_DIR/before.tsv"; then
+                    dst="/$rel"
+                    if [ -f "$dst" ]; then
+                        ensure_rw_for_rel "$rel"
+                        UNDO_SEQ=$((UNDO_SEQ + 1))
+                        bak="$UNDO_DIR/bak.$UNDO_SEQ"
+                        cp -p "$dst" "$bak" || die "Failed to save $dst for rollback"
+                        printf 'replace\t%s\t%s\t%s\n' "$dst" "$bak" "$mode" >> "$UNDO_DIR/log"
+                        rm -f "$dst" || die "Failed to remove $dst"
+                    fi
+                fi
+                ;;
+        esac
+    done < "$STAGE_DIR/profile.tsv"
 
     wants_link="/etc/systemd/system/$WANTS_SUBDIR/$SERVICE_NAME"
     if [ -L "$wants_link" ] || [ -e "$wants_link" ]; then
@@ -618,7 +641,7 @@ run_untest() {
     echo "Stopping CarLife test service and unmounting RAM overlays..."
     systemctl stop "$SERVICE_NAME" 2>/dev/null || true
     deactivate_boot_overlays
-    rm -f "/run/systemd/system/$SERVICE_NAME" /tmp/nac-carlife-mode /tmp/nacu04-carlife-panels
+    rm -f "/run/systemd/system/$SERVICE_NAME" "$RAM_WIDE_DROPIN" /tmp/nac-carlife-mode /tmp/nacu04-carlife-panels /run/nac-carlife-wide.env
 
     while IFS="$(printf '\t')" read -r before after mode rel; do
         [ -n "$rel" ] || continue
@@ -637,9 +660,13 @@ run_untest() {
     rm -rf "$TEST_DIR" /run/nac-carlife
 
     systemctl daemon-reload || true
+    if [ "${1:-}" != switching ] && systemctl is-enabled "$SERVICE_NAME" >/dev/null 2>&1; then
+        systemctl start "$SERVICE_NAME" || die "Failed to restore installed CarLife runtime"
+    fi
     if [ "$NO_RESTART" -eq 0 ]; then
         systemctl stop ovip-sys-conn-carlifeapplication.service 2>/dev/null || true
         sleep 1
+        systemctl restart oip-pi-carlife.service
         systemctl restart ovip-sys-hmi-uifwkappprocess.service || true
         sleep 2
         systemctl restart ovip-sys-conn-carlifeapplication.service || true
@@ -650,7 +677,11 @@ run_untest() {
 run_test() {
     require_stage_profile
     verify_platform
-    run_untest >/dev/null 2>&1 || true
+    while IFS="$(printf '\t')" read -r before after mode rel; do
+        [ "$rel" = usr/lib/libCarlifeService.so ] || continue
+        [ "$(file_sha256 "/$rel")" = "$before" ] || die "CarLife service library SHA mismatch"
+    done < "$STAGE_DIR/profile.tsv"
+    run_untest switching >/dev/null 2>&1 || die "Failed to remove the previous CarLife RAM test"
 
     mkdir -p "$TEST_DIR" || die "Failed to create $TEST_DIR"
     mount -t tmpfs -o size=8M tmpfs "$TEST_DIR" || die "Failed to mount tmpfs at $TEST_DIR"
@@ -675,7 +706,8 @@ run_test() {
         done
     fi
 
-    mkdir -p /run/systemd/system
+    mkdir -p /run/systemd/system/oip-pi-carlife.service.d
+    cp "$TEST_DIR/$WIDE_DROPIN" "$RAM_WIDE_DROPIN" || die "Failed to stage the CarLife video service drop-in"
     cat > "/run/systemd/system/$SERVICE_NAME" <<EOF
 [Unit]
 Description=NAC CN Wave 4 CarLife runtime setup (RAM test)
@@ -690,10 +722,14 @@ ExecStop=/bin/sh $TEST_DIR/opt/nac-carlife-fullscreen/carlife-boot.sh undo
 EOF
 
     systemctl daemon-reload
-    systemctl start "$SERVICE_NAME"
+    if ! systemctl start "$SERVICE_NAME"; then
+        run_untest >&2 || true
+        die "Failed to set up CarLife RAM mode"
+    fi
     if [ "$NO_RESTART" -eq 0 ]; then
         systemctl stop ovip-sys-conn-carlifeapplication.service 2>/dev/null || true
         sleep 1
+        systemctl restart oip-pi-carlife.service
         systemctl restart ovip-sys-hmi-uifwkappprocess.service
         sleep 2
         systemctl restart ovip-sys-conn-carlifeapplication.service

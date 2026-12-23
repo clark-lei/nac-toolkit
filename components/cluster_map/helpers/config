@@ -1,12 +1,35 @@
-# NAC CN Wave 4 - 06 CarPlay Instrument Cluster Map settings
+# 06 CarPlay 仪表地图配置，由 cluster-run.sh 读取。
+# 仪表类型标记；当前启动脚本没有按此值切换驱动。
 CLUSTER=cirocco
-SRC_FULL=0,80,800,396
-SRC_WINDOW=120,80,560,342
-FULL_HEIGHT=354
-EXTRA="--popup --src-popup 184,62,432,354"
+
+# iPhone 副屏画布的像素尺寸，以及告知 iPhone 的可见矩形（左、上、宽、高）。
+CARPLAY_W=800
+CARPLAY_H=480
+CARPLAY_PICTURE="sx=113 sy=212 sw=340 sh=123"
+# 上报给 iPhone 的虚拟物理尺寸（毫米），影响手机端布局和字号。
+CARPLAY_PW=640
+CARPLAY_PH=384
+# 仪表和中控各自请求的帧率。中控设为 0 时省略 mfps。
 CARPLAY_CLUSTER_FPS=15
 CARPLAY_MAIN_FPS=25
-# Physical size in mm (larger value shrinks CarPlay UI fonts and widens view)
-CARPLAY_PW=310
-CARPLAY_PH=186
+# 设为 1 会向副屏代理传 noviews；默认保留视图信息。
 CARPLAY_NOVIEWS=0
+
+# 0 直接使用解码帧。1 启用专用 1280x768 -> 800x480 缩放器，
+# 须同时将 W/H 和 PICTURE 的宽高改回 1280x768。
+CARPLAY_SCALE=0
+
+# 本地绘制的取景框，按最终 800x480 帧填写 x,y,宽,高（像素）。
+SRC_FULL=0,0,800,330
+SRC_WINDOW=120,80,560,342
+# 大图在仪表帧中占用的行数，可用 16 到 480 的偶数。
+FULL_HEIGHT=354
+# 传给显示程序的附加选项。此处启用弹窗并指定弹窗取景框。
+EXTRA="--popup --src-popup 184,62,432,354"
+
+# 窗口管理器启动后再等待多少秒开始绘制。
+START_PAUSE=10
+# 投屏绘制时设置标记，请求原厂导航隐藏其地图。
+HIDE_UNMAPPED=1
+# 1 传入 --away，仅在投影离开中控前台时绘制；0 不加此限制。
+ONLY_OFF_SCREEN=0

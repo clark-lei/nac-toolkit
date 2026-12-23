@@ -5,3 +5,4 @@ build/
 dist/
 nac-installer-backups/
 *.spec
+tests/

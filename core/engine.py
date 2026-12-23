@@ -14,7 +14,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from components.cluster_map.calibration import Calibration
 from components.recipe import FIRMWARES, Target, sha
+from components.true_fullscreen.profile import CARPLAY_RESOLUTIONS, apply_resolution as apply_fullscreen_resolution
 from core.models import (
     BACKUP_FILES,
     COMPONENTS,
@@ -93,6 +95,9 @@ def build_stage_tar(
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as tar:
         add_bytes_to_tar(tar, "deploy.sh", deploy_script.read_bytes(), mode=0o755)
+        if deploy_script.parent.name in {"wireless_carplay", "cluster_map"}:
+            helper = deploy_script.parent.parent / "dipo-ram-preload.sh"
+            add_bytes_to_tar(tar, helper.name, helper.read_bytes(), mode=0o755)
         add_bytes_to_tar(tar, "profile.tsv", build_profile_tsv(targets), mode=0o644)
         if firmware is not None:
             add_bytes_to_tar(tar, "expected-firmware", (firmware + "\n").encode("ascii"), mode=0o644)
@@ -249,7 +254,24 @@ def verify_backup_dir(backup_dir: Path, targets: list[Target], firmware: str = "
         expected[rel] = bsha
 
     target_map = {t.path: t for t in targets}
-    if set(expected) != set(target_map):
+    legacy_carlife_paths = {
+        "opt/nac-carlife-fullscreen/" + name for name in (
+            "sidebar-runtime.sh", "sidebar-watch.sh", "sidebar.tsv",
+            "LWHDScreenUILogicZ5.qml", "LWHDScreenUILogicZ5_DS.qml",
+            "RWHDScreenUILogicZ5.qml", "RWHDScreenUILogicZ5_DS.qml",
+        )
+    }
+    wide_paths = {
+        "opt/nac-carlife-fullscreen/libnac-carlife-wide.so",
+        "etc/systemd/system/oip-pi-carlife.service.d/50-nac-carlife-wide.conf",
+        "usr/lib/libCarlifeService.so",
+    }
+    inventory = set(target_map)
+    valid_inventory = set(expected) == inventory
+    if wide_paths <= inventory:
+        valid_inventory |= set(expected) == inventory - wide_paths
+        valid_inventory |= set(expected) == inventory - wide_paths - legacy_carlife_paths
+    if not valid_inventory:
         fw_label = firmware or "target"
         raise InstallerError(f"Backup inventory paths do not match {fw_label} targets.")
 
@@ -586,6 +608,8 @@ def _restart_ram_test_services(
         core_units.append("mms.service")
     if touches_carplay:
         core_units.append("oip-pi-dipo.service")
+    if touches_carlife:
+        core_units.append("oip-pi-carlife.service")
     if "camera" in keys:
         core_units.append("ovip-parking-aid.service")
     if core_units:
@@ -629,10 +653,14 @@ def test_components(
     port: int = 22,
     password: str | None = None,
     carlife_mode: str = "fullscreen",
+    carplay_resolution: str = "1920x720",
+    cluster_calibration: Calibration | None = None,
     observer: ProgressObserver | None = None,
 ) -> None:
     if carlife_mode not in ("fullscreen", "hd"):
         raise InstallerError(f"Unsupported CarLife mode: {carlife_mode}")
+    if carplay_resolution not in CARPLAY_RESOLUTIONS:
+        raise InstallerError(f"Unsupported CarPlay resolution: {carplay_resolution}")
     obs = observer or ConsoleObserver()
     ip = parse_ipv4(host)
     selected = resolve_components(component)
@@ -650,6 +678,13 @@ def test_components(
             obs.progress(int(55 * (idx - 1) / len(selected)), f"准备内存测试 {comp.title}...")
             obs.log(f"--- RAM test: {comp.title} ---")
             targets = comp.load_targets(firmware)
+            if comp.key == "fullscreen":
+                try:
+                    targets = apply_fullscreen_resolution(targets, firmware, carplay_resolution)
+                except ValueError as exc:
+                    raise InstallerError(str(exc)) from exc
+            if comp.key == "cluster" and cluster_calibration is not None:
+                targets = cluster_calibration.apply(targets)
             comp_targets.append((comp, targets))
             stage_tar = build_stage_tar(
                 comp.deploy_script,
@@ -735,10 +770,13 @@ def install_components(
     pc_only_backup: bool = False,
     no_reboot: bool = False,
     carlife_mode: str = "fullscreen",
+    carplay_resolution: str = "1920x720",
     observer: ProgressObserver | None = None,
 ) -> int:
     if carlife_mode not in ("fullscreen", "hd"):
         raise InstallerError(f"Unsupported CarLife mode: {carlife_mode}")
+    if carplay_resolution not in CARPLAY_RESOLUTIONS:
+        raise InstallerError(f"Unsupported CarPlay resolution: {carplay_resolution}")
     obs = observer or ConsoleObserver()
     ip = parse_ipv4(host)
     selected = resolve_components(component)
@@ -763,6 +801,11 @@ def install_components(
         for idx, comp in enumerate(selected, 1):
             base_pct = int(55 * (idx - 1) / len(selected))
             targets = comp.load_targets(firmware)
+            if comp.key == "fullscreen":
+                try:
+                    targets = apply_fullscreen_resolution(targets, firmware, carplay_resolution)
+                except ValueError as exc:
+                    raise InstallerError(str(exc)) from exc
             comp_targets.append((comp, targets))
 
             obs.progress(base_pct + 2, f"[{comp.key}] 安装前校验...")
@@ -1040,3 +1083,124 @@ def validate_offline(
     if stock_root is None:
         obs.log(f"Validated deploy.sh syntax and recipes for components: {', '.join(c.key for c in selected_comps)}.")
     return 0
+
+
+_CLUSTER_CFG_PATH = "/opt/nac-cluster-map/config"
+_CLUSTER_CFG_BAK = "/opt/nac-cluster-map/config.bak"
+
+
+def _ensure_cluster_installed_ready(ssh: SSHClient, obs: ProgressObserver) -> str:
+    """Verify cluster component is persistently installed and no RAM test overlay is active."""
+    firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
+    obs.log(f"Detected firmware: {firmware}")
+    comp = COMPONENTS["cluster"]
+    if not comp.supports_firmware(firmware):
+        raise InstallerError(f"Firmware {firmware} does not support cluster component.")
+
+    probe = ssh.run(
+        "test -f /opt/nac-cluster-map/config && test -x /opt/nac-cluster-map/cluster-run.sh && echo INSTALLED=1 || echo INSTALLED=0; "
+        "if mount | grep -q '/opt/nac-cluster-map' || test -d /tmp/nac-cluster-map-test; then echo RAM_TEST=1; else echo RAM_TEST=0; fi"
+    )
+    kv = parse_kv(probe.stdout)
+    if kv.get("INSTALLED") != "1":
+        raise InstallerError("车机尚未持久化安装仪表投屏 (06)，请先在「1. NAC 车机功能增强」安装，或使用「应用到 RAM」。")
+    if kv.get("RAM_TEST") == "1":
+        raise InstallerError("检测到当前正在运行仪表 RAM 测试，请先点击「卸载 RAM 测试」后再操作已安装配置。")
+    return firmware
+
+
+def _write_cluster_config_on_opt(ssh: SSHClient, content: str, *, create_bak: bool) -> None:
+    """Write /opt/nac-cluster-map/config atomically, preserving /opt mount mode and optional .bak."""
+    tmp_path = f"{_CLUSTER_CFG_PATH}.tmp"
+    bak_cmd = (
+        f"if [ ! -f {shlex.quote(_CLUSTER_CFG_BAK)} ]; then "
+        f"cp -p {shlex.quote(_CLUSTER_CFG_PATH)} {shlex.quote(_CLUSTER_CFG_BAK)}; fi && "
+        if create_bak
+        else ""
+    )
+    ssh.run(
+        "OPT_WAS_RO=0; "
+        "if grep -q ' /opt ' /proc/mounts && awk '$2==\"/opt\"{print $4}' /proc/mounts | grep -qE '(^|,)ro(,|$)'; then "
+        "OPT_WAS_RO=1; mount -o remount,rw /opt; fi; "
+        f"{bak_cmd}"
+        f"cat > {shlex.quote(tmp_path)} && chmod 644 {shlex.quote(tmp_path)} && "
+        f"mv -f {shlex.quote(tmp_path)} {shlex.quote(_CLUSTER_CFG_PATH)} && sync; "
+        "RC=$?; "
+        "if [ \"$OPT_WAS_RO\" = 1 ]; then mount -o remount,ro /opt || true; fi; "
+        "exit $RC",
+        stdin_bytes=content.encode("utf-8"),
+    )
+
+
+def _restart_installed_cluster_services(ssh: SSHClient, obs: ProgressObserver) -> None:
+    """Restart installed cluster & CarPlay services in dependency order so config takes effect."""
+    obs.log("Restarting installed cluster services: stop carplayapplication -> nac-cluster-cpdec/map & oip-pi-dipo -> carplayapplication")
+    ssh.run(
+        "systemctl stop ovip-sys-conn-carplayapplication.service || true && "
+        "sleep 1 && "
+        "systemctl restart nac-cluster-cpdec.service nac-cluster-map.service oip-pi-dipo.service && "
+        "sleep 2 && "
+        "systemctl restart ovip-sys-conn-carplayapplication.service",
+        timeout=180,
+    )
+
+
+def apply_cluster_config_to_device(
+    host: str,
+    *,
+    cluster_calibration: Calibration,
+    user: str = "root",
+    port: int = 22,
+    password: str | None = None,
+    observer: ProgressObserver | None = None,
+) -> None:
+    """Persist calibrated cluster config to an already-installed NAC head unit and restart services."""
+    obs = observer or ConsoleObserver()
+    ip = parse_ipv4(host)
+    with SSHClient(ip, user=user, port=port, password=password) as ssh:
+        obs.progress(15, "检查车机仪表安装状态...")
+        _ensure_cluster_installed_ready(ssh, obs)
+        obs.progress(35, "读取车机现有配置...")
+        current_text = ssh.run(f"cat {shlex.quote(_CLUSTER_CFG_PATH)}").stdout
+        new_text = cluster_calibration.render(current_text)
+        obs.progress(55, "备份原配置并写入 /opt/nac-cluster-map/config...")
+        _write_cluster_config_on_opt(ssh, new_text, create_bak=True)
+        obs.log("Updated /opt/nac-cluster-map/config (original backed up at /opt/nac-cluster-map/config.bak).")
+        obs.progress(75, "重启仪表与 CarPlay 服务...")
+        _restart_installed_cluster_services(ssh, obs)
+    obs.progress(100, "已应用到车机（持久化生效）")
+
+
+def restore_cluster_config_on_device(
+    host: str,
+    *,
+    default_config_text: str | None = None,
+    user: str = "root",
+    port: int = 22,
+    password: str | None = None,
+    observer: ProgressObserver | None = None,
+) -> str:
+    """Restore /opt/nac-cluster-map/config from config.bak (or bundled default) and restart services."""
+    obs = observer or ConsoleObserver()
+    ip = parse_ipv4(host)
+    with SSHClient(ip, user=user, port=port, password=password) as ssh:
+        obs.progress(15, "检查车机仪表安装状态...")
+        _ensure_cluster_installed_ready(ssh, obs)
+        obs.progress(40, "读取恢复目标配置...")
+        has_bak = ssh.run(f"test -f {shlex.quote(_CLUSTER_CFG_BAK)} && echo 1 || echo 0").stdout.strip() == "1"
+        if has_bak:
+            restored_text = ssh.run(f"cat {shlex.quote(_CLUSTER_CFG_BAK)}").stdout
+            obs.log("Restoring /opt/nac-cluster-map/config from /opt/nac-cluster-map/config.bak...")
+        else:
+            if default_config_text is None:
+                from components.cluster_map.calibration import CONFIG as DEFAULT_CONFIG
+
+                default_config_text = DEFAULT_CONFIG.read_text(encoding="utf-8")
+            restored_text = default_config_text
+            obs.log("No config.bak on device; restoring /opt/nac-cluster-map/config to toolkit default...", level="warn")
+        obs.progress(60, "还原 /opt/nac-cluster-map/config...")
+        _write_cluster_config_on_opt(ssh, restored_text, create_bak=False)
+        obs.progress(80, "重启仪表与 CarPlay 服务...")
+        _restart_installed_cluster_services(ssh, obs)
+    obs.progress(100, "车机仪表配置已还原")
+    return restored_text

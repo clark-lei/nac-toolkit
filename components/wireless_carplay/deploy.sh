@@ -251,6 +251,28 @@ ensure_rw_for_rel() {
     esac
 }
 
+sync_preload() {
+    # Installer-only helper: rebuild the shared LD_PRELOAD list outside any
+    # systemd start transaction.  The caller must run daemon-reload afterwards.
+    # Never invoke this from oip-pi-dipo.service ExecStartPre.
+    zz=/etc/systemd/system/oip-pi-dipo.service.d/zz-nacu-preload.conf
+    libs=""
+    [ -f /opt/nac-cluster-map/libnacu06cpalt.so ] && libs="/opt/nac-cluster-map/libnacu06cpalt.so"
+    if [ -f /opt/nac-wireless-carplay/libnacu02dipo.so ]; then
+        libs="${libs:+$libs:}/opt/nac-wireless-carplay/libnacu02dipo.so"
+        if [ -f /opt/nac-wireless-carplay/libfdk_eld_enc.so ]; then
+            libs="$libs:/opt/nac-wireless-carplay/libfdk_eld_enc.so"
+        fi
+    fi
+    if [ -n "$libs" ]; then
+        mkdir -p /etc/systemd/system/oip-pi-dipo.service.d 2>/dev/null || true
+        printf '[Service]\nEnvironment="LD_PRELOAD=%s"\n' "$libs" > "$zz.new" 2>/dev/null \
+            && mv -f "$zz.new" "$zz" 2>/dev/null
+    else
+        rm -f "$zz" 2>/dev/null || true
+    fi
+}
+
 ensure_dir_tracked() {
     dir="$1"
     [ -d "$dir" ] && return 0
@@ -510,6 +532,10 @@ run_install() {
         [ "$got" = "$after" ] || die "Post-install SHA mismatch on $dst: $got != $after"
     done < "$STAGE_DIR/profile.tsv"
 
+    # Keep the shared LD_PRELOAD of oip-pi-dipo.service in sync with the
+    # cluster feature (if installed), outside the service start transaction.
+    sync_preload
+
     systemctl daemon-reload || true
     echo "INSTALL_PENDING_APPLIED=$pending_count"
     echo "INSTALL_OK=1"
@@ -585,6 +611,10 @@ run_restore() {
     fi
     rmdir /opt/nac-wireless-carplay 2>/dev/null || true
     rmdir /etc/systemd/system/mms.service.d 2>/dev/null || true
+
+    # Our files are gone: rebuild the shared LD_PRELOAD drop-in so the
+    # cluster feature (if installed) keeps working through the same file.
+    sync_preload
     rmdir /etc/systemd/system/oip-pi-dipo.service.d 2>/dev/null || true
 
     systemctl daemon-reload || true
@@ -610,6 +640,7 @@ run_untest() {
     fi
     rm -rf "$TEST_DIR"
 
+    sh "$STAGE_DIR/dipo-ram-preload.sh" || die "Failed to reconcile DIPO RAM preload"
     systemctl daemon-reload || true
     if [ "$NO_RESTART" -eq 0 ]; then
         systemctl restart mms.service oip-pi-dipo.service || true
@@ -620,7 +651,11 @@ run_untest() {
 run_test() {
     require_stage_profile
     verify_platform
-    run_untest >/dev/null 2>&1 || true
+    while IFS="$(printf '\t')" read -r before after mode rel; do
+        [ -n "$rel" ] && [ "$before" = "$after" ] || continue
+        [ "$(file_sha256 "/$rel")" = "$before" ] || die "Guard target /$rel SHA mismatch"
+    done < "$STAGE_DIR/profile.tsv"
+    run_untest >/dev/null 2>&1 || die "Failed to remove previous RAM overlays"
 
     mkdir -p "$TEST_DIR" || die "Failed to create $TEST_DIR"
     mount -t tmpfs -o size=16M tmpfs "$TEST_DIR" || die "Failed to mount tmpfs at $TEST_DIR"
@@ -653,12 +688,10 @@ ExecStartPre=/bin/sh -c 'echo on=1 > /tmp/nacu02-cpw.conf'
 Environment="LD_PRELOAD=$TEST_DIR/opt/nac-wireless-carplay/libnacu02cpw.so"
 EOF
 
-    cat > "/run/systemd/system/oip-pi-dipo.service.d/$DIPO_DROPIN_NAME" <<EOF
-[Service]
-ExecStartPre=/bin/sh -c 'printf "on=1\\ndev=cea_iap_comm\\n" > /tmp/nacu02-dipo.conf'
-Environment="LD_PRELOAD=$TEST_DIR/opt/nac-wireless-carplay/libnacu02dipo.so"
-EOF
+    cp "$TEST_DIR/etc/systemd/system/oip-pi-dipo.service.d/$DIPO_DROPIN_NAME" \
+       "/run/systemd/system/oip-pi-dipo.service.d/$DIPO_DROPIN_NAME" || die "Failed to stage DIPO configuration"
 
+    sh "$STAGE_DIR/dipo-ram-preload.sh" || die "Failed to reconcile DIPO RAM preload"
     systemctl daemon-reload
     systemctl start "$SERVICE_NAME"
     if [ "$NO_RESTART" -eq 0 ]; then

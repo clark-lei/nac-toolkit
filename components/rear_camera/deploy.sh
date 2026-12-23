@@ -160,6 +160,7 @@ release_lock() {
 }
 
 ROOT_REMOUNTED=0
+MMC_REMOUNTED=0
 RO_DEFERRED=0
 UNDO_DIR=""
 UNDO_SEQ=0
@@ -194,6 +195,11 @@ rollback_changes() {
 
 restore_ro_mounts() {
     sync
+    if [ "$MMC_REMOUNTED" -eq 1 ]; then
+        if ! mount -o remount,ro /mnt/mmc_ovip 2>/dev/null; then
+            RO_DEFERRED=1
+        fi
+    fi
     if [ "$ROOT_REMOUNTED" -eq 1 ]; then
         if ! mount -o remount,ro / 2>/dev/null; then
             RO_DEFERRED=1
@@ -217,6 +223,12 @@ cleanup_install() {
 ensure_rw_for_rel() {
     rel="$1"
     case "$rel" in
+        media/*)
+            if ! mount_is_rw /mnt/mmc_ovip; then
+                mount -o remount,rw /mnt/mmc_ovip || die "Failed to remount /mnt/mmc_ovip rw"
+                MMC_REMOUNTED=1
+            fi
+            ;;
         opt/*)
             if ! mount_is_rw /opt; then
                 mount -o remount,rw /opt || die "Failed to remount /opt rw"
@@ -540,6 +552,13 @@ run_restore() {
     if [ -x "$OPT_DIR/camera-boot.sh" ]; then
         sh "$OPT_DIR/camera-boot.sh" undo 2>/dev/null || true
     fi
+    for m in "$QML_RAW" "$QML"; do
+        k=0
+        while is_mounted_exact "$m" && [ "$k" -lt 8 ]; do
+            umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || true
+            k=$((k + 1))
+        done
+    done
     rm -rf /run/nacu08
 
     while IFS="$(printf '\t')" read -r bsha rel; do

@@ -59,14 +59,14 @@
     "path": "opt/nac-rear-camera/camera-boot.sh",
     "permissions": "755",
     "before": "absent",
-    "after": "47131c934af9a1c80caad57ca863a5d2266573d315b41f27ca80708521f4a42c",
+    "after": "361f042f6b139fb762673319c77f7507b877ee7a3e24f77a6a7875de56486445",
     "helper": "camera-boot.sh"
   },
   {
     "path": "opt/nac-rear-camera/config",
     "permissions": "644",
     "before": "absent",
-    "after": "4dc7da5cc30ad8c69bcb60a459a434ce443142b637ef8e0b43ae5dda6026bce0",
+    "after": "4b77629d2c4cad1fc6bce4131627649897cc21467420e2e4da3838118c25aeb5",
     "helper": "config"
   },
   {

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable
 
-FIRMWARES = ("41.02.65.40", "41.02.65.42", "41.03.05.22")
+FIRMWARES = ("41.02.65.40", "41.02.65.42", "41.03.05.22", "41.03.06.16")
 HASH_RE = re.compile(r"[0-9a-f]{64}")
 
 
@@ -108,7 +108,11 @@ def load_targets_from(
         elif before == "absent" and perms in {"644", "755"}:
             if row.get("helper") != rel.name:
                 raise ValueError(f"Invalid helper filename for {path}: {row.get('helper')!r}")
-            helper = (directory / "helpers" / row["helper"]).read_bytes()
+            helpers = directory / "helpers"
+            source = helpers / firmware / rel.name
+            if not source.is_file():
+                source = helpers / rel.name
+            helper = source.read_bytes()
             if sha(helper) != after:
                 raise ProfileError("Bundled helper failed SHA-256 verification at {path}.", path)
             targets.append(Target(path=path, permissions=perms, before=before, after=after, helper=helper))

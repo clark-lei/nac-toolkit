@@ -369,7 +369,7 @@ receiver_links() {      # the receiver's connections (TCP 7000, established): "O
           if ((a4 != "" && w == a4) || (length(w) == 32 && index(a6, " " w " "))) h++; else o++ }
         END { print h + 0, o + 0 }' "$R/proc/net/tcp" "$R/proc/net/tcp6" 2>/dev/null
 }
-nb_call() { dbus-send --system --print-reply --reply-timeout=5000 --dest="$NB_DEST" "$NB_OBJ" "$NB_IF.$1" 2>&1; }
+nb_call() { DBUS_SYSTEM_BUS_ADDRESS="${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket}" dbus-send --system --print-reply --reply-timeout=8000 --dest="$NB_DEST" "$NB_OBJ" "$NB_IF.$1" 2>&1; }
 nb_start() {    # a session of ours has started: the NAC's Bluetooth off, if it is on
     if [ -n "$NB_ON_AT" ]; then NB_ON_AT=""; log "Bluetooth stays off: the wireless CarPlay session is back before it was to be switched on again"; fi
     [ "$BT_OFF" = 1 ] || return 0
@@ -380,11 +380,29 @@ nb_start() {    # a session of ours has started: the NAC's Bluetooth off, if it 
     *"boolean false"*) log "Bluetooth is off already - left so, and not switched on after the session"; return 0 ;;
     *) log "the Bluetooth manager gave no clear answer - Bluetooth is left as it is during this session"; return 0 ;;
     esac
-    ns_r=$(nb_call Disable)
-    case "$ns_r" in
-    *"method return"*) NB_MINE=1; mono > "$NBMARK"; log "Bluetooth switched off for the wireless CarPlay session (on again $BT_ON_DELAY s after its end)" ;;
-    *) log "the Bluetooth manager did not switch Bluetooth off - it stays on during this session" ;;
-    esac
+    # CN NAC btsvc can reject/ignore Disable right after iAP2/BT teardown; retry up to 5 times and verify status becomes false
+    ns_try=1
+    while [ "$ns_try" -le 5 ]; do
+        ns_r=$(nb_call Disable)
+        case "$ns_r" in
+        *"method return"*)
+            sleep 2
+            ns_chk=$(nb_call GetBluetoothStatus)
+            case "$ns_chk" in
+            *"boolean false"*)
+                NB_MINE=1; mono > "$NBMARK"
+                log "Bluetooth switched off for the wireless CarPlay session (try $ns_try; on again $BT_ON_DELAY s after its end)"
+                return 0 ;;
+            *)
+                log "Bluetooth Disable returned ok on try $ns_try but status is still not false - retrying" ;;
+            esac ;;
+        *)
+            log "Bluetooth Disable failed on try $ns_try ($ns_r) - retrying" ;;
+        esac
+        ns_try=$((ns_try + 1))
+        [ "$ns_try" -le 5 ] && sleep 2
+    done
+    log "the Bluetooth manager did not switch Bluetooth off after 5 tries - it stays on during this session"
 }
 nb_due() {      # WHY SECONDS: Bluetooth (if we switched it off) is to be switched on again in so many
     [ "$NB_MINE" = 1 ] || return 0
