@@ -18,7 +18,7 @@ from components.themes_menus import profile as themes_profile
 from components.true_fullscreen import profile as fullscreen_profile
 from components.wireless_carplay import profile as wireless_profile
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 DEVICE_BACKUPS_ROOT = "/opt/nac-cn-wave4-backups"
 REMOTE_STAGE = "/tmp/nac-cn-wave4-stage"
 BACKUP_FILES = (
