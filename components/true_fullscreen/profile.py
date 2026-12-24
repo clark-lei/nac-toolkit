@@ -31,8 +31,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
             "d64cf6ed72528383af8515770c62c0eb25dd19c26ba54b2e55537bb821ddc9e6",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
-            [(397136, 397172, "cb3600e3")],
-            "6bd0dd6de1ac48000f10d53ea3efe8269b73cf2fae3ac640fe15a70d0ef53821",
+            [(397136, 397172, "253700e3"), (397136, 397172, "5a10a0e3")],
+            "a284abcb470ae7dc5ca12289f6045a089886adae44f1ade0a713bd4c17743b26",
         ),
     },
     ("41.03.05.22", "1912x720"): {
@@ -51,8 +51,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
             "4c79c9deb5f55a851cc568dcc24241167af20b331ae4920e4c026f63da9b00bb",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
-            [(397148, 397184, "cb3600e3")],
-            "edeb61931a1d30d83c83cdded3a29c7cd49d42a2b4b5e550c5e62c48f33a2f14",
+            [(397148, 397184, "253700e3"), (397148, 397184, "5a10a0e3")],
+            "734b5368e7d6483686b99846ac72a4d3d5de5f8b80b0e5f7c09f5e5879f8cccd",
         ),
     },
     ("41.03.06.16", "1912x720"): {
@@ -71,8 +71,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
             "a070f6df9b75c921224495ad9677ad1fd236659f54bca4ad35a2a25635ab842e",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
-            [(397148, 397184, "cb3600e3")],
-            "271ff166194d738c2162b3c78d05e9a33f68e67937e44d7ea97a1ea4e8926986",
+            [(397148, 397184, "253700e3"), (397148, 397184, "5a10a0e3")],
+            "6fbb1df464377a626a9abe35acdc857612354d82b5cabe64af143e5a9156e8ce",
         ),
     },
 }
@@ -98,14 +98,18 @@ def apply_resolution(targets: list[Target], firmware: str, resolution: str) -> l
         if t.path.endswith("libCarPlayAL.so.1.0.0"):
             new_edits = tuple((s, e, bytes.fromhex(h)) for s, e, h in patch_edits)
         else:
-            # Replace the width movw immediate (7f3700e3 = 1919) inside the 36-byte HMI trampoline.
-            _, _, new_w_hex = patch_edits[0]
-            new_w = bytes.fromhex(new_w_hex)
-            orig_w = bytes.fromhex("7f3700e3")
-            new_edits = tuple(
-                (s, e, rep.replace(orig_w, new_w) if orig_w in rep else rep)
-                for s, e, rep in t.edits
-            )
+            # Replace x2 (7f3700e3 = 1919) and optional x1 (0010a0e3 = 0) inside the 36-byte HMI trampoline.
+            replacements = [(bytes.fromhex("7f3700e3"), bytes.fromhex(patch_edits[0][2]))]
+            if len(patch_edits) > 1:
+                replacements.append((bytes.fromhex("0010a0e3"), bytes.fromhex(patch_edits[1][2])))
+
+            def _patch_hmi(rep: bytes) -> bytes:
+                for orig_b, new_b in replacements:
+                    if orig_b in rep:
+                        rep = rep.replace(orig_b, new_b)
+                return rep
+
+            new_edits = tuple((s, e, _patch_hmi(rep)) for s, e, rep in t.edits)
         result.append(replace(t, edits=new_edits, after=new_after))
     return result
 
