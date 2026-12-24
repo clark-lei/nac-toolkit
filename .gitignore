@@ -6,3 +6,5 @@ dist/
 nac-installer-backups/
 *.spec
 tests/
+.DS_Store
+nac-stock-exports/
