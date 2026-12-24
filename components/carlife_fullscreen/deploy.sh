@@ -513,6 +513,12 @@ run_install() {
         rm -f /opt/nac-carlife-fullscreen/mode
     fi
 
+    legacy_link="/etc/systemd/system/multi-user.target.wants/$SERVICE_NAME"
+    if [ -L "$legacy_link" ] || [ -e "$legacy_link" ]; then
+        ensure_rw_for_rel "etc/dummy"
+        rm -f "$legacy_link" || die "Failed to remove legacy $legacy_link"
+    fi
+
     wants_dir="/etc/systemd/system/$WANTS_SUBDIR"
     wants_link="$wants_dir/$SERVICE_NAME"
     if [ ! -L "$wants_link" ]; then
@@ -616,12 +622,14 @@ run_restore() {
         esac
     done < "$STAGE_DIR/profile.tsv"
 
-    wants_link="/etc/systemd/system/$WANTS_SUBDIR/$SERVICE_NAME"
-    if [ -L "$wants_link" ] || [ -e "$wants_link" ]; then
-        ensure_rw_for_rel "etc/dummy"
-        rm -f "$wants_link" || die "Failed to remove $wants_link"
-    fi
-    rmdir "/etc/systemd/system/$WANTS_SUBDIR" 2>/dev/null || true
+    for wants_sub in "$WANTS_SUBDIR" "multi-user.target.wants"; do
+        wants_link="/etc/systemd/system/$wants_sub/$SERVICE_NAME"
+        if [ -L "$wants_link" ] || [ -e "$wants_link" ]; then
+            ensure_rw_for_rel "etc/dummy"
+            rm -f "$wants_link" || die "Failed to remove $wants_link"
+        fi
+        rmdir "/etc/systemd/system/$wants_sub" 2>/dev/null || true
+    done
 
     if [ -f "$BACKUP_DIR/before-dir" ]; then
         sort -u "$BACKUP_DIR/before-dir" | while IFS="$(printf '\t')" read -r status dpath; do
