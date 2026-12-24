@@ -102,7 +102,7 @@ class NacTab(QWidget):
         conn_lay.addLayout(auth_row)
 
         self.device_info_label = QLabel(
-            "未连接检查（41.02.65.42 / 41.03.05.22 支持全部模块；41.02.65.40 / 41.03.06.16 支持 03 全屏 / 05 触控 / 07 精简）"
+            "未连接检查（41.02.65.42 / 41.03.05.22 支持全部模块；41.02.65.40 支持 03/04/05/06/07；41.03.06.16 支持 03/05/07）"
         )
         self.device_info_label.setStyleSheet("color: #58a6ff; font-size: 12px;")
         conn_lay.addWidget(self.device_info_label)

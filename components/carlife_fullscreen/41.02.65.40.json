@@ -1,0 +1,147 @@
+[
+  {
+    "path": "usr/share/ovip/ScreenManager/ScreenAreas.ini",
+    "permissions": "preserve",
+    "before": "fa9dd33f72704b027b611b9e76327658312c2e079f6b998fc3ee0fd1716abc8f",
+    "after": "fa9dd33f72704b027b611b9e76327658312c2e079f6b998fc3ee0fd1716abc8f",
+    "guard": true
+  },
+  {
+    "path": "usr/bin/conn_carlife.out",
+    "permissions": "preserve",
+    "before": "b51843100c0875a0eef14a889225e23fa1bf5d76541722dbe576a6caceb4f1ce",
+    "after": "b51843100c0875a0eef14a889225e23fa1bf5d76541722dbe576a6caceb4f1ce",
+    "guard": true
+  },
+  {
+    "path": "usr/lib/ovip/Conn/libCarLifeAL.so.1.0.0",
+    "permissions": "preserve",
+    "before": "6d18576b65774aaf92ff8e10d6beeda4597c05f55bb82649296871efda87d5e4",
+    "after": "2f0099382729bced168089093b1d67045820a290eb2a4c5aef13bb2698d9e131",
+    "size": 917900,
+    "encoding": "hex",
+    "edits": [
+      [
+        638596,
+        638600,
+        "2d7ea0e3"
+      ],
+      [
+        638612,
+        638616,
+        "1ebda0e3"
+      ]
+    ]
+  },
+  {
+    "path": "usr/share/ovip/CarLifeHMILib/libCarLifeHMILib.so.1.0.0",
+    "permissions": "preserve",
+    "before": "95cbcd6b5faefb898e27d7fa7ce670c4b1fb0c2499ef179dc03bbf703d1b0f0a",
+    "after": "233c866bc629e51d5d33e3f7b4b4edd7d7752e7232768bd4fec5a1a7a9daad5b",
+    "size": 223688,
+    "encoding": "hex",
+    "edits": [
+      [
+        76972,
+        76976,
+        "1eada0e3"
+      ],
+      [
+        77132,
+        77136,
+        "0030a0e3"
+      ]
+    ]
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/config",
+    "permissions": "644",
+    "before": "absent",
+    "after": "a9e8efc7b15b709aacd68a67826c84fdec8b1235b5472a6a61f2271380348597",
+    "helper": "config"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/carlife-boot.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "0383e91173104c8ca26945034e0641ae989c46dfa1b22b49dabdaeffdcd42d76",
+    "helper": "carlife-boot.sh"
+  },
+  {
+    "path": "etc/systemd/system/nac-carlife-fullscreen.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "742a764b7756c2fffa91231f961b39212eefa46b58b0b29fca4654f1a2786922",
+    "helper": "nac-carlife-fullscreen.service"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/LWHDScreenUILogicZ5.qml",
+    "permissions": "644",
+    "before": "absent",
+    "after": "f941fd390db73e9ac2687559f738409d803d0fdae400924afdd6011075774630",
+    "helper": "LWHDScreenUILogicZ5.qml"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/LWHDScreenUILogicZ5_DS.qml",
+    "permissions": "644",
+    "before": "absent",
+    "after": "f941fd390db73e9ac2687559f738409d803d0fdae400924afdd6011075774630",
+    "helper": "LWHDScreenUILogicZ5_DS.qml"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/RWHDScreenUILogicZ5.qml",
+    "permissions": "644",
+    "before": "absent",
+    "after": "e5935036195ff506d2e2ad0e924056986595ec41b77a0f6e490799a0986f4ab8",
+    "helper": "RWHDScreenUILogicZ5.qml"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/RWHDScreenUILogicZ5_DS.qml",
+    "permissions": "644",
+    "before": "absent",
+    "after": "e5935036195ff506d2e2ad0e924056986595ec41b77a0f6e490799a0986f4ab8",
+    "helper": "RWHDScreenUILogicZ5_DS.qml"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/sidebar-runtime.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "101d8edca2352fd232363d1eab652b397c76d8add54adec3496cdf27addd9d4f",
+    "helper": "sidebar-runtime.sh"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/sidebar-watch.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "4b0792c07a457c131164b22f29d052217b983ab6809ef2b20971d401c2afd908",
+    "helper": "sidebar-watch.sh"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/sidebar.tsv",
+    "permissions": "644",
+    "before": "absent",
+    "after": "98dcf5d65e44c02623315d1a731c3dda8fff915717de1ca2fa679714377af491",
+    "helper": "sidebar.tsv"
+  },
+  {
+    "path": "opt/nac-carlife-fullscreen/libnac-carlife-wide.so",
+    "permissions": "644",
+    "before": "absent",
+    "after": "786cb94686394de8cb17f94b964d7dfc699f8ef9a5faf01f7730e6f5466c088f",
+    "helper": "libnac-carlife-wide.so"
+  },
+  {
+    "path": "etc/systemd/system/oip-pi-carlife.service.d/50-nac-carlife-wide.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "58c7446386fed69d0b4938275566ace4b2cd9c745c1a4b98fb0bf5e2149be550",
+    "helper": "50-nac-carlife-wide.conf"
+  },
+  {
+    "path": "usr/lib/libCarlifeService.so",
+    "permissions": "preserve",
+    "before": "b046323f7abf8784b425e07a46255196621540f60118738bb3bd0555c1b11798",
+    "after": "b046323f7abf8784b425e07a46255196621540f60118738bb3bd0555c1b11798",
+    "guard": true
+  }
+]

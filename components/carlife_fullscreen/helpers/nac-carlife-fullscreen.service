@@ -11,4 +11,4 @@ ExecStart=/bin/sh /opt/nac-carlife-fullscreen/carlife-boot.sh boot
 ExecStop=/bin/sh /opt/nac-carlife-fullscreen/carlife-boot.sh undo
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=focussed.target
