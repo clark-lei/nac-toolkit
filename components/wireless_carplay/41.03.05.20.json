@@ -1,0 +1,79 @@
+[
+  {
+    "path": "usr/bin/conn_DigitalIPodOut",
+    "permissions": "preserve",
+    "guard": true,
+    "before": "1972322a6e4f2ccf53fe9c937740d9c281320a4f0745e1f03ae0c78993583d7e",
+    "after": "1972322a6e4f2ccf53fe9c937740d9c281320a4f0745e1f03ae0c78993583d7e"
+  },
+  {
+    "path": "usr/lib/libiap.so",
+    "permissions": "preserve",
+    "guard": true,
+    "before": "6cb5654b4c252ec81b9625ebeba10af32f7b7fa3ae157cee1e60dc12316100e9",
+    "after": "6cb5654b4c252ec81b9625ebeba10af32f7b7fa3ae157cee1e60dc12316100e9"
+  },
+  {
+    "path": "usr/lib/cinemo/libNmeCarPlay.so",
+    "permissions": "preserve",
+    "guard": true,
+    "before": "8332042206281c8c9e0336a93ceed2bdcf5485335e82e939514289393d94ac68",
+    "after": "8332042206281c8c9e0336a93ceed2bdcf5485335e82e939514289393d94ac68"
+  },
+  {
+    "path": "opt/nac-wireless-carplay/libnacu02cpw.so",
+    "permissions": "755",
+    "before": "absent",
+    "after": "cc868b9bbfbdf64f140df0319dbee8454bb0fc06eaa785d24331d3f144690225",
+    "helper": "libnacu02cpw.so"
+  },
+  {
+    "path": "opt/nac-wireless-carplay/libnacu02dipo.so",
+    "permissions": "755",
+    "before": "absent",
+    "after": "f58d7b0067ac2f83ae50c5e19a4b5524d1cc85361bafe07a4ab0040d7a75c6de",
+    "helper": "libnacu02dipo.so"
+  },
+  {
+    "path": "opt/nac-wireless-carplay/libfdk_eld_enc.so",
+    "permissions": "755",
+    "before": "absent",
+    "after": "451e56b57150cd63a3da2283f3b7fdfa9e003cdee7b8e617c502c41bced5d0d3",
+    "helper": "libfdk_eld_enc.so"
+  },
+  {
+    "path": "opt/nac-wireless-carplay/wireless-cp-run.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "120b2095b1d1fadcd79f16f509e2b4bd7fa434b4e584383d8f8d7f6c6843be9e",
+    "helper": "wireless-cp-run.sh"
+  },
+  {
+    "path": "opt/nac-wireless-carplay/config",
+    "permissions": "644",
+    "before": "absent",
+    "after": "4d836bd9476218a388f993333c05f0323c88c7822a03c0b83d71737ffd00cd88",
+    "helper": "config"
+  },
+  {
+    "path": "etc/systemd/system/nac-wireless-cp.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "617b544c1fad5790fd073f41e4ce016acdab4abdd1c6a6527452ffed36b0944b",
+    "helper": "nac-wireless-cp.service"
+  },
+  {
+    "path": "etc/systemd/system/mms.service.d/30-nac-wireless-carplay-mms.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "8965069f07dec77319bda31a19384d0f270bdd0f5e57e9dc168da9aba35606c9",
+    "helper": "30-nac-wireless-carplay-mms.conf"
+  },
+  {
+    "path": "etc/systemd/system/oip-pi-dipo.service.d/30-nac-wireless-carplay-dipo.conf",
+    "permissions": "644",
+    "before": "absent",
+    "after": "10f14baf28289a307b5ee3908c2d155dbfaf7729d4679dd145a2345d6cf7de40",
+    "helper": "30-nac-wireless-carplay-dipo.conf"
+  }
+]

@@ -17,8 +17,8 @@ CARPLAY_RESOLUTIONS = ("1920x720", "1912x720", "1740x720")
 _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int, str]], str]]] = {
     ("41.02.65.42", "1912x720"): {
         "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
-            [(428832, 428836, "780700e3"), (756584, 756588, "22c100e3"), (757284, 757288, "f2b0a0e3")],
-            "d872d16d410da7244e9cf62de9d521d2e87e5a6e1250528bbd3c208c38fb9e1a",
+            [(428832, 428836, "780700e3"), (491796, 491797, "08"), (756584, 756588, "22c100e3"), (757284, 757288, "f2b0a0e3")],
+            "0d02e19852651ec2bc0d0ccde39082a66394a33f1a78b4927d9def3ac1be12f6",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
             [(397136, 397172, "773700e3")],
@@ -27,8 +27,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
     },
     ("41.02.65.42", "1740x720"): {
         "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
-            [(428832, 428836, "cc0600e3"), (756584, 756588, "08c100e3"), (757284, 757288, "dcb0a0e3")],
-            "d64cf6ed72528383af8515770c62c0eb25dd19c26ba54b2e55537bb821ddc9e6",
+            [(428832, 428836, "cc0600e3"), (491796, 491797, "08"), (756584, 756588, "08c100e3"), (757284, 757288, "dcb0a0e3")],
+            "08efdba6372e59c8256b28c258cd208b12daa314ed9767330aec4a615af4d39c",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
             [(397136, 397172, "253700e3"), (397136, 397172, "5a10a0e3")],
@@ -37,8 +37,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
     },
     ("41.03.05.22", "1912x720"): {
         "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
-            [(428832, 428836, "780700e3"), (756584, 756588, "22c100e3"), (757284, 757288, "f2b0a0e3")],
-            "9981a7d1688707046a6fdf9bee60e9c548aeb87fe0c0c3c590bb4d2d422a3d97",
+            [(428832, 428836, "780700e3"), (491796, 491797, "08"), (756584, 756588, "22c100e3"), (757284, 757288, "f2b0a0e3")],
+            "17cbc213c3043941b79e18dc69d0ddabdf865cbf2a8854907469437ee4175a19",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
             [(397148, 397184, "773700e3")],
@@ -47,8 +47,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
     },
     ("41.03.05.22", "1740x720"): {
         "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
-            [(428832, 428836, "cc0600e3"), (756584, 756588, "08c100e3"), (757284, 757288, "dcb0a0e3")],
-            "4c79c9deb5f55a851cc568dcc24241167af20b331ae4920e4c026f63da9b00bb",
+            [(428832, 428836, "cc0600e3"), (491796, 491797, "08"), (756584, 756588, "08c100e3"), (757284, 757288, "dcb0a0e3")],
+            "53818cd868d6eecbe02e299af8086521dc08c7cfbd0078e0de5dd5433ac8b364",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
             [(397148, 397184, "253700e3"), (397148, 397184, "5a10a0e3")],
@@ -57,8 +57,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
     },
     ("41.03.06.16", "1912x720"): {
         "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
-            [(428864, 428868, "780700e3"), (756616, 756620, "22c100e3"), (757316, 757320, "f2b0a0e3")],
-            "85d1e24785807c18baed5fe1cff27a7cf0c047035c2fe699e142b9ca1ebbd7e9",
+            [(428864, 428868, "780700e3"), (491828, 491829, "08"), (756616, 756620, "22c100e3"), (757316, 757320, "f2b0a0e3")],
+            "9c4eb65b49972abaca8560130ef4b7c3c29fe3edb269b6e7296fcb21169f1de5",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
             [(397148, 397184, "773700e3")],
@@ -67,8 +67,8 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
     },
     ("41.03.06.16", "1740x720"): {
         "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
-            [(428864, 428868, "cc0600e3"), (756616, 756620, "08c100e3"), (757316, 757320, "dcb0a0e3")],
-            "a070f6df9b75c921224495ad9677ad1fd236659f54bca4ad35a2a25635ab842e",
+            [(428864, 428868, "cc0600e3"), (491828, 491829, "08"), (756616, 756620, "08c100e3"), (757316, 757320, "dcb0a0e3")],
+            "99c5ade8c6955bf657491152a6fcb99a398d349c97ccf43aafa2c30837619cfc",
         ),
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
             [(397148, 397184, "253700e3"), (397148, 397184, "5a10a0e3")],

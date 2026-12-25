@@ -10,7 +10,7 @@
     "path": "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0",
     "permissions": "preserve",
     "before": "dcf129fe7902841a7deef299035fc7a842400043bec3e859adee36112c657d48",
-    "after": "6ceb25ee76265d9630dafa0ea8685867e6ceb1751a80e1840217ea691fbbfb37",
+    "after": "bd36f427205591fd02c3aeab7bf26399c70c4d36b1d2c9fba4bde209e290ee04",
     "size": 1523112,
     "encoding": "hex",
     "edits": [
@@ -18,6 +18,11 @@
         428832,
         428833,
         "78"
+      ],
+      [
+        491796,
+        491797,
+        "08"
       ],
       [
         756584,

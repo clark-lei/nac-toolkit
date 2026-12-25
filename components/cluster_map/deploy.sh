@@ -8,7 +8,7 @@ export LC_ALL
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC"
+SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.20_NAC NAC_SOC_SYS_41.03.05.22_NAC"
 SERVICE_NAME="nac-cluster-map.service"
 CPDEC_SERVICE="nac-cluster-cpdec.service"
 AMAP_SERVICE="nac-cluster-amap-restore.service"

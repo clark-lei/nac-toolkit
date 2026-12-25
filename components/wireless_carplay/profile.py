@@ -8,7 +8,7 @@ from components.recipe import FIRMWARES, HASH_RE, ProfileError, Target, load_tar
 
 DIRECTORY = Path(__file__).resolve().parent
 SERVICE = "nac-wireless-cp.service"
-EXPECTED_COUNT = {"41.02.65.42": 10, "41.03.05.22": 11}
+EXPECTED_COUNT = {"41.02.65.42": 10, "41.03.05.20": 11, "41.03.05.22": 11}
 EXPECTED_GUARDS = 3
 
 

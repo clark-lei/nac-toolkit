@@ -64,7 +64,7 @@
     "path": "opt/nac-carlife-fullscreen/carlife-boot.sh",
     "permissions": "755",
     "before": "absent",
-    "after": "0383e91173104c8ca26945034e0641ae989c46dfa1b22b49dabdaeffdcd42d76",
+    "after": "6f9e7baea3dc99e35ec86ce51d49732721a4c5b6582a6dea382d888d7feedd9f",
     "helper": "carlife-boot.sh"
   },
   {

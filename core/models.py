@@ -18,7 +18,7 @@ from components.themes_menus import profile as themes_profile
 from components.true_fullscreen import profile as fullscreen_profile
 from components.wireless_carplay import profile as wireless_profile
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 DEVICE_BACKUPS_ROOT = "/opt/nac-cn-wave4-backups"
 REMOTE_STAGE = "/tmp/nac-cn-wave4-stage"
 BACKUP_FILES = (
@@ -96,7 +96,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
     "fullscreen": ComponentSpec(
         key="fullscreen",
         title="全屏 CarPlay (03)",
-        description="支持 1920x720 / 1912x720(解决偏右) / 1740x720(DS9) 协商上报，Qt 共享内存隐藏侧栏并与倒车联动。",
+        description="支持 1920x720 / 1912x720(解决偏右) / 1740x720(DS9) 协商上报、CarPlay 地图单指拖动，Qt 共享内存隐藏侧栏并与倒车联动。",
         subpath="true_fullscreen",
         service=fullscreen_profile.SERVICE,
         health_checks=(
@@ -115,7 +115,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=wireless_profile.SERVICE,
         health_checks=(("CHECK_DIPO", "active"), ("CHECK_MMS", "active")),
         load_targets=wireless_profile.load_targets,
-        firmwares=("41.02.65.42", "41.03.05.22"),
+        firmwares=("41.02.65.42", "41.03.05.20", "41.03.05.22"),
     ),
     "carlife": ComponentSpec(
         key="carlife",
@@ -125,7 +125,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=carlife_profile.SERVICE,
         health_checks=(("CHECK_CARLIFE", "active"), ("CHECK_HMI", "active")),
         load_targets=carlife_profile.load_targets,
-        firmwares=("41.02.65.40", "41.02.65.42", "41.03.05.22"),
+        firmwares=("41.02.65.40", "41.02.65.42", "41.03.05.20", "41.03.05.22"),
     ),
     "speed": ComponentSpec(
         key="speed",
@@ -177,7 +177,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
             ("CHECK_CARPLAY", "active"),
         ),
         load_targets=cluster_profile.load_targets,
-        firmwares=("41.02.65.40", "41.02.65.42", "41.03.05.22"),
+        firmwares=("41.02.65.40", "41.02.65.42", "41.03.05.20", "41.03.05.22"),
     ),
 }
 COMPONENT_CHOICES = (*COMPONENTS.keys(), "all")

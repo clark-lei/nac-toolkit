@@ -21,8 +21,9 @@ WIDE_ENV="/run/nac-carlife-wide.env"
 LIB_AL="/usr/lib/ovip/Conn/libCarLifeAL.so.1.0.0"
 LIB_HMI="/usr/share/ovip/CarLifeHMILib/libCarLifeHMILib.so.1.0.0"
 
-# Patched 1920x720 HMI hashes (41.02.65.42 and 41.03.05.22)
+# Patched 1920x720 HMI hashes (41.02.65.42, 41.03.05.20 and 41.03.05.22)
 HMI_FS_4102="b73d05ec212faf7fd96eb2dbd14cfac9f8539056d3e17d2af03c255f7b9b4dbe"
+HMI_FS_41030520="b2d196bfe87fd5d28fd2938b0d50134cc2501494c801a2706cc5206e518a1d9d"
 HMI_FS_4103="32b4375b326bf68c54ff3d475d9662d9c44984b5f19d7ed7af497bfa193f523d"
 
 is_mounted_exact() {
@@ -98,7 +99,7 @@ apply_hd_overlays() {
         hmi_x=""
         case "$hmi_sha" in
             "$HMI_FS_4102") hmi_w=76972; hmi_x=77132 ;;
-            "$HMI_FS_4103") hmi_w=76988; hmi_x=77148 ;;
+            "$HMI_FS_41030520"|"$HMI_FS_4103") hmi_w=76988; hmi_x=77148 ;;
         esac
         if [ -n "$hmi_w" ]; then
             cp -p "$LIB_HMI" "$RUN_DIR/libCarLifeHMILib.so.1.0.0" || return 1

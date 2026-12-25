@@ -8,7 +8,7 @@ export LC_ALL
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.22_NAC"
+SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.20_NAC NAC_SOC_SYS_41.03.05.22_NAC"
 SERVICE_NAME="nac-wireless-cp.service"
 MMS_DROPIN_NAME="30-nac-wireless-carplay-mms.conf"
 DIPO_DROPIN_NAME="30-nac-wireless-carplay-dipo.conf"
