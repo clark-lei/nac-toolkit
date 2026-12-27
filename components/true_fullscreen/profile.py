@@ -15,6 +15,26 @@ CARPLAY_RESOLUTIONS = ("1920x720", "1912x720", "1740x720")
 
 # Exact ARM32 patch overrides + verified SHA-256 digests for non-1920x720 widths.
 _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int, str]], str]]] = {
+    ("41.02.29.40", "1912x720"): {
+        "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
+            [(428832, 428836, "780700e3"), (491792, 491793, "08"), (756636, 756640, "22c100e3"), (757336, 757340, "f2b0a0e3")],
+            "9d4f65a14e0a68a0e94c8896a0a14f649b6732f71581e8c49ea0a60be288648f",
+        ),
+        "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
+            [(397136, 397172, "773700e3")],
+            "9ac2640f103103c4e5c824181cbdf7af54fce4102f80872a4a8ba95fc3de635f",
+        ),
+    },
+    ("41.02.29.40", "1740x720"): {
+        "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
+            [(428832, 428836, "cc0600e3"), (491792, 491793, "08"), (756636, 756640, "08c100e3"), (757336, 757340, "dcb0a0e3")],
+            "438ea009cc56254f1c03eeaacd835893c11949669c38440d787a4a7f071cfe8b",
+        ),
+        "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
+            [(397136, 397172, "253700e3"), (397136, 397172, "5a10a0e3")],
+            "4b053ea16993172b00aa8a4905432b4df8be567ad9411058c20c389859454564",
+        ),
+    },
     ("41.02.65.42", "1912x720"): {
         "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
             [(428832, 428836, "780700e3"), (491796, 491797, "08"), (756584, 756588, "22c100e3"), (757284, 757288, "f2b0a0e3")],
@@ -73,6 +93,26 @@ _RESOLUTION_OVERRIDES: dict[tuple[str, str], dict[str, tuple[list[tuple[int, int
         "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
             [(397148, 397184, "253700e3"), (397148, 397184, "5a10a0e3")],
             "6fbb1df464377a626a9abe35acdc857612354d82b5cabe64af143e5a9156e8ce",
+        ),
+    },
+    ("41.03.09.42", "1912x720"): {
+        "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
+            [(428832, 428836, "780700e3"), (491796, 491797, "08"), (756584, 756588, "22c100e3"), (757284, 757288, "f2b0a0e3")],
+            "7d354d31ae279ed02ea3b185f67172fea9e94706986d32f9e723e835e4911869",
+        ),
+        "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
+            [(397148, 397184, "773700e3")],
+            "e0cd0bf6759139130cd4dcd30f4bf8192421920ff0cab52f7cc0a63e59d6a732",
+        ),
+    },
+    ("41.03.09.42", "1740x720"): {
+        "usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0": (
+            [(428832, 428836, "cc0600e3"), (491796, 491797, "08"), (756584, 756588, "08c100e3"), (757284, 757288, "dcb0a0e3")],
+            "7be9134da8a9e4e816c2f93242fc77dd20d3b7f54d120be526c553f7788237bd",
+        ),
+        "usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0": (
+            [(397148, 397184, "253700e3"), (397148, 397184, "5a10a0e3")],
+            "08932c6c529bff26a58831a9bd36a7e91bae65188822b7fdd3b7dfdc1ade1d47",
         ),
     },
 }
