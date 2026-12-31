@@ -11,7 +11,6 @@ from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QPushButton, QSp
 
 from components.recipe import FIRMWARES
 from core.models import VERSION
-from gui.widgets.cluster_tab import ClusterTab
 from gui.widgets.donate_tab import DonateTab
 from gui.widgets.esp32_tab import Esp32Tab
 from gui.widgets.log_console import LogConsole
@@ -197,15 +196,13 @@ class MainWindow(QMainWindow):
         splitter = QSplitter(Qt.Orientation.Vertical)
         self.tabs = QTabWidget()
         self.nac_tab = NacTab()
-        self.cluster_tab = ClusterTab(self.nac_tab.connection_params)
         self.esp32_tab = Esp32Tab()
         self.donate_tab = DonateTab()
         self.stock_tab = StockExtractTab(self.nac_tab.connection_params)
         self.tabs.addTab(self.nac_tab, "1. NAC 车机功能增强 (41.02 / 41.03)")
-        self.tabs.addTab(self.cluster_tab, "2. 仪表调校")
-        self.tabs.addTab(self.esp32_tab, "3. ESP32-S3 解锁刷录 (open-my-nac)")
-        self.tabs.addTab(self.donate_tab, "4. ☕ 请作者喝一杯 (自愿)")
-        self.tabs.addTab(self.stock_tab, "5. 固件提取 (适配新固件)")
+        self.tabs.addTab(self.esp32_tab, "2. ESP32-S3 解锁刷录 (open-my-nac)")
+        self.tabs.addTab(self.donate_tab, "3. ☕ 请作者喝一杯 (自愿)")
+        self.tabs.addTab(self.stock_tab, "4. 固件提取 (适配新固件)")
 
         self.ssh_tab = QWidget()
         ssh_layout = QVBoxLayout(self.ssh_tab)
@@ -215,7 +212,7 @@ class MainWindow(QMainWindow):
         self.ssh_btn.clicked.connect(self.nac_tab.open_terminal)
         ssh_layout.addWidget(self.ssh_btn, alignment=Qt.AlignmentFlag.AlignLeft)
         ssh_layout.addStretch()
-        ssh_tab_index = self.tabs.addTab(self.ssh_tab, "6. 直连车机，高手使用")
+        ssh_tab_index = self.tabs.addTab(self.ssh_tab, "5. 直连车机，高手使用")
         self.tabs.setTabVisible(ssh_tab_index, False)
 
         self.console = LogConsole()
@@ -231,7 +228,6 @@ class MainWindow(QMainWindow):
         self._observer.sig_component_status.connect(self.nac_tab.on_component_status)
 
         self.tabs.currentChanged.connect(self._share_connection_bar)
-        self.cluster_tab.sig_request_task.connect(self._start_task)
         self.stock_tab.sig_request_task.connect(self._start_task)
         self.nac_tab.sig_request_task.connect(self._start_task)
         self.nac_tab.sig_cancel_task.connect(self._cancel_scan)
@@ -242,7 +238,7 @@ class MainWindow(QMainWindow):
 
     def _share_connection_bar(self, index):
         page = self.tabs.widget(index)
-        parent = page if page in (self.cluster_tab, self.stock_tab, self.ssh_tab) else self.nac_tab
+        parent = page if page in (self.stock_tab, self.ssh_tab) else self.nac_tab
         bar = self.nac_tab.connection_bar
         if bar.parentWidget() is not parent:
             parent.layout().insertWidget(0, bar)
@@ -270,7 +266,6 @@ class MainWindow(QMainWindow):
         self.ssh_btn.setEnabled(not busy)
         self.nac_tab.set_busy(busy, scanning=scanning)
         self.esp32_tab.set_busy(busy)
-        self.cluster_tab.setEnabled(not busy)
         self.stock_tab.set_busy(busy)
 
     @Slot()
@@ -322,6 +317,6 @@ class MainWindow(QMainWindow):
     def _on_task_failed(self, title: str, error: str) -> None:
         self._set_busy(False)
         self.console.set_progress(0, f"失败: {title}")
-        self.console.append_log(f"ERROR [{title}]: {error}", "error")
+        self.console.append_log(f"错误 [{title}]: {error}", "error")
         QMessageBox.critical(self, f"{title} 失败", error)
         self._worker = None

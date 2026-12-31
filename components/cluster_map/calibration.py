@@ -33,7 +33,7 @@ class Calibration:
     def parse(cls, text):
         # Config files are data here. Never evaluate their shell contents.
         values = dict(re.findall(r'^([A-Z_]+)=(.*?)\s*$', text, re.M))
-        if (values.get("CARPLAY_W", "800"), values.get("CARPLAY_H", "480"), values.get("CARPLAY_SCALE", "0")) != ("800", "480", "0"):
+        if (values.get("CARPLAY_W", "800"), values.get("CARPLAY_H", "480")) != ("800", "480"):
             raise ValueError("调校页适用于 800×480 直出配置")
         def rect(key, pattern):
             match = re.fullmatch(pattern, values.get(key, "").strip('"'))

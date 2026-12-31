@@ -69,7 +69,7 @@ def list_serial_candidates() -> list[SerialPortCandidate]:
     try:
         from serial.tools import list_ports  # type: ignore
     except ImportError as exc:
-        raise InstallerError("Missing pyserial dependency; install with pip install pyserial.") from exc
+        raise InstallerError("缺少 pyserial 依赖，请先运行 pip install pyserial 安装。") from exc
 
     scored: list[SerialPortCandidate] = []
     for port in list_ports.comports():
@@ -95,7 +95,7 @@ def list_serial_candidates() -> list[SerialPortCandidate]:
 def resolve_prebuilt_dir(custom_dir: Path | None, variant: str) -> Path:
     """Locate a directory containing bootloader, partition table, ota data, and variant firmware."""
     if variant not in VARIANT_FILES:
-        raise InstallerError(f"Unsupported ESP32 variant: {variant!r}")
+        raise InstallerError(f"不支持的 ESP32 固件分支: {variant!r}")
     app_bin = VARIANT_FILES[variant]
     required = [name for _, name in COMMON_FLASH_OFFSETS] + [app_bin]
 
@@ -197,7 +197,7 @@ def _invoke_esptool(argv: list[str], observer: ProgressObserver) -> None:
     try:
         import esptool  # type: ignore
     except ImportError as exc:
-        raise InstallerError("Missing esptool dependency; install with pip install esptool.") from exc
+        raise InstallerError("缺少 esptool 依赖，请先运行 pip install esptool 安装。") from exc
 
     out_stream = _LineStream(observer, "info")
     err_stream = _LineStream(observer, "error")
@@ -208,9 +208,9 @@ def _invoke_esptool(argv: list[str], observer: ProgressObserver) -> None:
             except SystemExit as exc:
                 code = exc.code if isinstance(exc.code, int) else 1
                 if code != 0:
-                    raise InstallerError(f"esptool failed with exit code {code}") from exc
+                    raise InstallerError(f"esptool 执行失败，退出码 {code}") from exc
             except Exception as exc:
-                raise InstallerError(f"esptool error: {exc}") from exc
+                raise InstallerError(f"esptool 执行出错: {exc}") from exc
             finally:
                 out_stream.flush()
                 err_stream.flush()
@@ -228,17 +228,17 @@ def flash_esp32(
     obs = observer or ConsoleObserver()
     prebuilt_dir = resolve_prebuilt_dir(custom_dir, variant)
     argv = build_flash_args(port, baud, prebuilt_dir, variant)
-    obs.log(f"[ESP32] Firmware dir: {prebuilt_dir} (variant={variant} -> {VARIANT_FILES[variant]})")
-    obs.log(f"[ESP32] Port={port}, Baud={baud}")
-    obs.log("[ESP32] esptool " + " ".join(argv))
+    obs.log(f"[ESP32] 固件目录: {prebuilt_dir} (分支={variant} -> {VARIANT_FILES[variant]})")
+    obs.log(f"[ESP32] 串口={port}, 波特率={baud}")
+    obs.log("[ESP32] 执行 esptool " + " ".join(argv))
     if dry_run:
-        obs.log("[ESP32] dry-run mode: skipped actual flash write.")
+        obs.log("[ESP32] 演练模式：已跳过实际写入 Flash。")
         return argv
 
     obs.progress(5, "正在连接 ESP32-S3（若卡在 Connecting，请按住 BOOT 不放 → 点按 RESET → 松开 BOOT）...")
     _invoke_esptool(argv, obs)
     obs.progress(100, "ESP32-S3 烧录完成！")
-    obs.log("[ESP32] Flash complete! Next: plug ESP32-S3 OTG port into NAC USB, join Wi-Fi OPEN-MY-NAC (openmynac).")
+    obs.log("[ESP32] 烧录完成！下一步：将 ESP32-S3 的 OTG 口插入车机 USB，连接 Wi-Fi OPEN-MY-NAC（密码 openmynac）。")
     return argv
 
 
@@ -251,14 +251,14 @@ def erase_esp32(
 ) -> list[str]:
     obs = observer or ConsoleObserver()
     argv = build_erase_args(port, baud)
-    obs.log(f"[ESP32] Port={port}, Baud={baud}")
-    obs.log("[ESP32] esptool " + " ".join(argv))
+    obs.log(f"[ESP32] 串口={port}, 波特率={baud}")
+    obs.log("[ESP32] 执行 esptool " + " ".join(argv))
     if dry_run:
-        obs.log("[ESP32] dry-run mode: skipped actual erase.")
+        obs.log("[ESP32] 演练模式：已跳过实际擦除。")
         return argv
 
     obs.progress(10, "正在整片擦除 ESP32-S3 Flash...")
     _invoke_esptool(argv, obs)
     obs.progress(100, "ESP32-S3 擦除完成！")
-    obs.log("[ESP32] Full chip erase completed.")
+    obs.log("[ESP32] 整片擦除完成。")
     return argv

@@ -55,12 +55,12 @@ def check_firmware(release_text: str) -> str:
     m = re.search(r'^VERSION_ID=["\']?NAC_SOC_SYS_([0-9.]+)_NAC(?:-r[^"\'\s]+)?["\']?$', release_text, re.M)
     if not m:
         raise InstallerError(
-            "Unable to verify NAC CN Wave 4 firmware from /etc/os-release "
-            f"(supported: {', '.join(FIRMWARES)})."
+            "无法从 /etc/os-release 识别 NAC CN Wave 4 固件版本"
+            f"（支持版本: {', '.join(FIRMWARES)}）。"
         )
     fw = m.group(1)
     if fw not in FIRMWARES:
-        raise InstallerError(f"Unsupported firmware {fw!r}; supported versions: {', '.join(FIRMWARES)}.")
+        raise InstallerError(f"不支持的固件版本 {fw!r}；当前仅支持: {', '.join(FIRMWARES)}。")
     return fw
 
 
@@ -235,7 +235,7 @@ def detect_backup_component(backup_dir: Path) -> ComponentSpec:
     if marker.is_file():
         key = marker.read_text(encoding="utf-8").strip()
         if key not in COMPONENTS:
-            raise InstallerError(f"Unknown component in backup marker: {key!r}")
+            raise InstallerError(f"备份标记中的模块名未知: {key!r}")
         return COMPONENTS[key]
     return COMPONENTS["fullscreen"]
 
@@ -244,7 +244,7 @@ def verify_backup_dir(backup_dir: Path, targets: list[Target], firmware: str = "
     before_tsv = backup_dir / "before.tsv"
     backup_tar = backup_dir / "backup.tar"
     if not before_tsv.is_file() or not backup_tar.is_file():
-        raise InstallerError(f"Backup directory missing before.tsv or backup.tar: {backup_dir}")
+        raise InstallerError(f"备份目录缺少 before.tsv 或 backup.tar: {backup_dir}")
 
     expected: dict[str, str] = {}
     for line in before_tsv.read_text(encoding="utf-8").splitlines():
@@ -266,14 +266,28 @@ def verify_backup_dir(backup_dir: Path, targets: list[Target], firmware: str = "
         "etc/systemd/system/oip-pi-carlife.service.d/50-nac-carlife-wide.conf",
         "usr/lib/libCarlifeService.so",
     }
+    legacy_wireless_paths = {
+        "opt/nac-wireless-carplay/libfdk_eld_enc.so",
+        "opt/nac-wireless-carplay/libnacu02bteir.so",
+        "opt/nac-wireless-carplay/libnacu02aphide.so",
+        "etc/systemd/system/bluetooth.service.d/zz-nacu02-bteir.conf",
+    }
     inventory = set(target_map)
-    valid_inventory = set(expected) == inventory
+    optional_added = {p for p, t in target_map.items() if t.before == "absent"}
     if wide_paths <= inventory:
-        valid_inventory |= set(expected) == inventory - wide_paths
-        valid_inventory |= set(expected) == inventory - wide_paths - legacy_carlife_paths
+        optional_added |= wide_paths | legacy_carlife_paths
+    expected_paths = set(expected)
+    allowed_legacy_removed = {
+        p for p in legacy_wireless_paths
+        if "opt/nac-wireless-carplay/libnacu02dipo.so" in inventory and expected.get(p) == "absent"
+    }
+    valid_inventory = (
+        expected_paths <= (inventory | allowed_legacy_removed)
+        and (inventory - expected_paths) <= optional_added
+    )
     if not valid_inventory:
         fw_label = firmware or "target"
-        raise InstallerError(f"Backup inventory paths do not match {fw_label} targets.")
+        raise InstallerError(f"备份文件清单路径与 {fw_label} 目标不匹配。")
 
     with tarfile.open(backup_tar, mode="r") as tar:
         members: dict[str, bytes] = {}
@@ -282,14 +296,14 @@ def verify_backup_dir(backup_dir: Path, targets: list[Target], firmware: str = "
                 rel = m.name.lstrip("./")
                 f = tar.extractfile(m)
                 if f is None:
-                    raise InstallerError(f"Cannot read {m.name} from backup archive")
+                    raise InstallerError(f"无法从备份压缩包读取 {m.name}")
                 members[rel] = f.read()
 
     for rel, bsha in expected.items():
         if bsha == "absent":
             continue
         if rel not in members or sha(members[rel]) != bsha:
-            raise InstallerError(f"Backup file failed SHA-256 check: {rel}")
+            raise InstallerError(f"备份文件 SHA-256 校验失败: {rel}")
 
 
 def pack_backup_dir(backup_dir: Path) -> bytes:
@@ -340,7 +354,7 @@ def resolve_device_restore_jobs(
     )
     available = {line.strip() for line in res.stdout.splitlines() if line.strip()}
     if not available:
-        raise InstallerError(f"No on-device backups found under {DEVICE_BACKUPS_ROOT}")
+        raise InstallerError(f"车机 {DEVICE_BACKUPS_ROOT} 下未找到任何备份")
 
     requested = resolve_components(component_arg or "all")
     if component_arg is None or component_arg == "all":
@@ -349,8 +363,8 @@ def resolve_device_restore_jobs(
         missing = [c.key for c in requested if c.key not in available]
         if missing:
             raise InstallerError(
-                f"On-device backup missing for {', '.join(missing)} under {DEVICE_BACKUPS_ROOT} "
-                f"(available: {', '.join(sorted(available))})."
+                f"车机 {DEVICE_BACKUPS_ROOT} 下缺少 {', '.join(missing)} 的备份"
+                f"（现有备份: {', '.join(sorted(available))}）。"
             )
         chosen = requested
 
@@ -374,7 +388,7 @@ def resolve_restore_jobs(backup_root: Path, component_arg: str | None) -> list[t
     if (backup_root / "before.tsv").is_file():
         comp = COMPONENTS[component_arg] if component_arg in COMPONENTS else detect_backup_component(backup_root)
         if component_arg == "all":
-            raise InstallerError(f"{backup_root} is a single-component backup ({comp.key}); omit --component all.")
+            raise InstallerError(f"{backup_root} 是单模块备份（{comp.key}），请不要传 --component all。")
         return [(comp, backup_root)]
 
     sub_jobs = [
@@ -384,7 +398,7 @@ def resolve_restore_jobs(backup_root: Path, component_arg: str | None) -> list[t
     ]
     if sub_jobs:
         return sub_jobs
-    raise InstallerError(f"Backup directory missing before.tsv or backup.tar: {backup_root}")
+    raise InstallerError(f"备份目录缺少 before.tsv 或 backup.tar: {backup_root}")
 
 
 def take_backup(
@@ -458,7 +472,7 @@ def wait_for_reboot(
     timeout_down: int = 60,
     timeout_up: int = 180,
 ) -> bool:
-    observer.log("Waiting for NAC reboot...")
+    observer.log("等待车机重启...")
     start = time.time()
     deadline_down = start + timeout_down
     went_down = False
@@ -475,7 +489,7 @@ def wait_for_reboot(
     if not went_down:
         bid = _probe_boot_id(host, user, port, password)
         if prev_boot_id and bid == prev_boot_id:
-            raise InstallerError(f"NAC ({user}@{host}) did not reboot (boot_id unchanged).")
+            raise InstallerError(f"车机 ({user}@{host}) 未完成重启（boot_id 未变化）。")
 
     time.sleep(5)
     deadline_up = time.time() + timeout_up
@@ -487,13 +501,13 @@ def wait_for_reboot(
             if prev_boot_id and bid == prev_boot_id:
                 time.sleep(2)
                 continue
-            observer.log("NAC is back online; waiting 8s for systemd services to settle...")
+            observer.log("车机已重新上线，等待 8 秒让系统服务就绪...")
             observer.progress(88, "车机已上线，等待服务就绪...")
             time.sleep(8)
             return True
         time.sleep(3)
 
-    observer.log("Reboot verification timed out.", level="error")
+    observer.log("等待车机重启超时。", level="error")
     return False
 
 
@@ -519,11 +533,11 @@ def assert_healthy_after_install(
     for k, expected in checks:
         got = kv.get(k)
         if got != expected:
-            observer.log(f"VERIFY FAIL [{comp.key}]: {k}={got!r} (expected {expected!r})", level="error")
+            observer.log(f"校验失败 [{comp.key}]: {k}={got!r}（预期 {expected!r}）", level="error")
             ok = False
     if kv.get("CHECK_INSTALLED") != kv.get("CHECK_TOTAL") or not kv.get("CHECK_TOTAL"):
         observer.log(
-            f"VERIFY FAIL [{comp.key}]: installed {kv.get('CHECK_INSTALLED')}/{kv.get('CHECK_TOTAL')}",
+            f"校验失败 [{comp.key}]: 已安装 {kv.get('CHECK_INSTALLED')}/{kv.get('CHECK_TOTAL')}",
             level="error",
         )
         ok = False
@@ -534,8 +548,8 @@ def assert_healthy_after_install(
             else "drop-ins=active"
         )
         observer.log(
-            f"VERIFIED HEALTHY [{comp.key}]: {kv.get('CHECK_INSTALLED')}/{kv.get('CHECK_TOTAL')} targets, "
-            f"{svc_desc}, mounts={kv.get('CHECK_ROOT_MOUNT')}/{kv.get('CHECK_MMC_MOUNT')}"
+            f"校验通过 [{comp.key}]: {kv.get('CHECK_INSTALLED')}/{kv.get('CHECK_TOTAL')} 个目标文件，"
+            f"服务={svc_desc}，挂载={kv.get('CHECK_ROOT_MOUNT')}/{kv.get('CHECK_MMC_MOUNT')}"
         )
         return 0
     return 1
@@ -557,17 +571,17 @@ def check_components(
     obs.progress(5, f"连接车机 {ip}...")
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
-        obs.log(f"Detected firmware: {firmware}")
+        obs.log(f"检测到车机固件版本: {firmware}")
         selected, skipped = split_components_for_firmware(selected, firmware)
         if skipped:
             names = ", ".join(c.key for c in skipped)
             if not selected:
-                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
-            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
+                raise InstallerError(f"固件 {firmware} 不支持所选模块: {names}")
+            obs.log(f"固件 {firmware} 不支持以下模块，已跳过: {names}", level="warn")
         total = len(selected)
         for idx, comp in enumerate(selected, 1):
             obs.progress(5 + int(90 * (idx - 1) / total), f"检查 {comp.title}...")
-            obs.log(f"--- Checking component: {comp.title} ---")
+            obs.log(f"--- 检查模块: {comp.title} ---")
             targets = comp.load_targets(firmware)
             results.append(run_remote_check(ssh, comp, targets, firmware, obs))
     obs.progress(100, "状态检查完成")
@@ -658,25 +672,25 @@ def test_components(
     observer: ProgressObserver | None = None,
 ) -> None:
     if carlife_mode not in ("fullscreen", "hd"):
-        raise InstallerError(f"Unsupported CarLife mode: {carlife_mode}")
+        raise InstallerError(f"不支持的 CarLife 模式: {carlife_mode}")
     if carplay_resolution not in CARPLAY_RESOLUTIONS:
-        raise InstallerError(f"Unsupported CarPlay resolution: {carplay_resolution}")
+        raise InstallerError(f"不支持的 CarPlay 分辨率: {carplay_resolution}")
     obs = observer or ConsoleObserver()
     ip = parse_ipv4(host)
     selected = resolve_components(component)
     comp_targets: list[tuple[ComponentSpec, list[Target]]] = []
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
-        obs.log(f"Detected firmware: {firmware}")
+        obs.log(f"检测到车机固件版本: {firmware}")
         selected, skipped = split_components_for_firmware(selected, firmware)
         if skipped:
             names = ", ".join(c.key for c in skipped)
             if not selected:
-                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
-            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
+                raise InstallerError(f"固件 {firmware} 不支持所选模块: {names}")
+            obs.log(f"固件 {firmware} 不支持以下模块，已跳过: {names}", level="warn")
         for idx, comp in enumerate(selected, 1):
             obs.progress(int(55 * (idx - 1) / len(selected)), f"准备内存测试 {comp.title}...")
-            obs.log(f"--- RAM test: {comp.title} ---")
+            obs.log(f"--- 内存测试: {comp.title} ---")
             targets = comp.load_targets(firmware)
             if comp.key == "fullscreen":
                 try:
@@ -732,11 +746,11 @@ def untest_components(
         if skipped:
             names = ", ".join(c.key for c in skipped)
             if not selected:
-                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
-            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
+                raise InstallerError(f"固件 {firmware} 不支持所选模块: {names}")
+            obs.log(f"固件 {firmware} 不支持以下模块，已跳过: {names}", level="warn")
         for idx, comp in enumerate(reversed(selected), 1):
             obs.progress(int(55 * (idx - 1) / len(selected)), f"卸载内存测试 {comp.title}...")
-            obs.log(f"--- Stopping RAM test: {comp.title} ---")
+            obs.log(f"--- 卸载内存测试: {comp.title} ---")
             targets = comp.load_targets(firmware)
             comp_targets.append((comp, targets))
             stage_tar = build_stage_tar(comp.deploy_script, targets, firmware=firmware, include_payload=False)
@@ -774,9 +788,9 @@ def install_components(
     observer: ProgressObserver | None = None,
 ) -> int:
     if carlife_mode not in ("fullscreen", "hd"):
-        raise InstallerError(f"Unsupported CarLife mode: {carlife_mode}")
+        raise InstallerError(f"不支持的 CarLife 模式: {carlife_mode}")
     if carplay_resolution not in CARPLAY_RESOLUTIONS:
-        raise InstallerError(f"Unsupported CarPlay resolution: {carplay_resolution}")
+        raise InstallerError(f"不支持的 CarPlay 分辨率: {carplay_resolution}")
     obs = observer or ConsoleObserver()
     ip = parse_ipv4(host)
     selected = resolve_components(component)
@@ -784,13 +798,13 @@ def install_components(
 
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
-        obs.log(f"Detected firmware: {firmware}")
+        obs.log(f"检测到车机固件版本: {firmware}")
         selected, skipped = split_components_for_firmware(selected, firmware)
         if skipped:
             names = ", ".join(c.key for c in skipped)
             if not selected:
-                raise InstallerError(f"Firmware {firmware} does not support the selected components: {names}")
-            obs.log(f"Firmware {firmware} does not support: {names} (skipped)", level="warn")
+                raise InstallerError(f"固件 {firmware} 不支持所选模块: {names}")
+            obs.log(f"固件 {firmware} 不支持以下模块，已跳过: {names}", level="warn")
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         base_backup_dir = (
             backup_dir.resolve()
@@ -809,19 +823,19 @@ def install_components(
             comp_targets.append((comp, targets))
 
             obs.progress(base_pct + 2, f"[{comp.key}] 安装前校验...")
-            obs.log(f"=== [{comp.key}] Step 1/4: Pre-install check ({comp.title}) ===")
+            obs.log(f"=== [{comp.key}] 第 1/4 步：安装前校验 ({comp.title}) ===")
             st = run_remote_check(ssh, comp, targets, firmware, obs)
             if st.mismatch != 0:
-                raise InstallerError(f"[{comp.key}] Mismatched files found on NAC; aborting.")
+                raise InstallerError(f"[{comp.key}] 车机文件校验不匹配，已中止安装。")
             if st.bind_mounts != 0:
-                raise InstallerError(f"[{comp.key}] Active RAM test mounts found; run untest first.")
+                raise InstallerError(f"[{comp.key}] 检测到残留的内存测试挂载，请先执行「卸载测试」。")
 
             if st.pending == 0 and st.installed == st.total:
-                obs.log(f"[{comp.key}] All targets already match patched hashes.")
+                obs.log(f"[{comp.key}] 所有目标文件均已匹配补丁校验值。")
             else:
                 comp_backup = base_backup_dir / comp.key if len(selected) > 1 else base_backup_dir
                 obs.progress(base_pct + 12, f"[{comp.key}] 备份原厂文件...")
-                obs.log(f"=== [{comp.key}] Step 2/4: Backing up stock files (PC{' + /opt' if not pc_only_backup else ' only'}) ===")
+                obs.log(f"=== [{comp.key}] 第 2/4 步：备份原厂文件（{'仅电脑本地' if pc_only_backup else '电脑 + 车机 /opt 双备份'}）===")
                 take_backup(
                     ssh,
                     comp,
@@ -833,7 +847,7 @@ def install_components(
                 )
 
                 obs.progress(base_pct + 28, f"[{comp.key}] 写入补丁与服务...")
-                obs.log(f"=== [{comp.key}] Step 3/4: Materializing patches & installing ===")
+                obs.log(f"=== [{comp.key}] 第 3/4 步：生成补丁并写入车机 ===")
                 stage_tar = build_stage_tar(
                     comp.deploy_script,
                     targets,
@@ -855,11 +869,11 @@ def install_components(
 
         if no_reboot:
             obs.progress(100, "安装完成（跳过重启）")
-            obs.log("Skipping reboot (--no-reboot).")
+            obs.log("已跳过重启（--no-reboot）。")
             return 0
 
         obs.progress(60, "正在重启车机...")
-        obs.log("=== Step 4/4: Rebooting & verifying ===")
+        obs.log("=== 第 4/4 步：重启车机并校验 ===")
         prev_boot_id = trigger_reboot(ssh, obs)
 
     if not wait_for_reboot(ip, user, port, prev_boot_id, obs, password=password):
@@ -900,21 +914,21 @@ def _execute_restore_jobs(
 
     with SSHClient(ip, user=user, port=port, password=password) as ssh:
         firmware = check_firmware(ssh.run("cat /etc/os-release").stdout)
-        obs.log(f"Detected firmware: {firmware}")
+        obs.log(f"检测到车机固件版本: {firmware}")
         jobs = jobs_loader(ssh)
         supported_jobs = [job for job in jobs if job[0].supports_firmware(firmware)]
         skipped_keys = [job[0].key for job in jobs if not job[0].supports_firmware(firmware)]
         if skipped_keys:
-            obs.log(f"Firmware {firmware} does not support: {', '.join(skipped_keys)} (skipped)", level="warn")
+            obs.log(f"固件 {firmware} 不支持以下模块，已跳过: {', '.join(skipped_keys)}", level="warn")
         if not supported_jobs:
-            raise InstallerError(f"Firmware {firmware} does not support any selected component for restore.")
+            raise InstallerError(f"固件 {firmware} 不支持任何所选的还原模块。")
         jobs = supported_jobs
         for idx, (comp, comp_backup_dir) in enumerate(jobs, 1):
             obs.progress(int(55 * (idx - 1) / len(jobs)) + 5, f"[{comp.key}] 还原原厂文件...")
             targets = comp.load_targets(firmware)
             comp_targets.append((comp, targets))
             verify_backup_dir(comp_backup_dir, targets, firmware=firmware)
-            obs.log(f"=== [{comp.key}] Step 1/3: Restoring stock files ===")
+            obs.log(f"=== [{comp.key}] 第 1/3 步：还原原厂文件 ===")
             stage_tar = build_stage_tar(
                 comp.deploy_script,
                 targets,
@@ -938,17 +952,17 @@ def _execute_restore_jobs(
         if no_reboot:
             _cleanup_device_backups(ssh, [c for c, _ in comp_targets])
             obs.progress(100, "还原完成（跳过重启）")
-            obs.log("Skipping reboot (--no-reboot).")
+            obs.log("已跳过重启（--no-reboot）。")
             return 0
 
         obs.progress(60, "正在重启车机...")
-        obs.log("=== Step 2/3: Rebooting ===")
+        obs.log("=== 第 2/3 步：重启车机 ===")
         prev_boot_id = trigger_reboot(ssh, obs)
 
     if not wait_for_reboot(ip, user, port, prev_boot_id, obs, password=password):
         return 3
 
-    obs.log("=== Step 3/3: Post-restore check ===")
+    obs.log("=== 第 3/3 步：还原后校验 ===")
     with SSHClient(ip, user=user, port=port, password=password) as ssh_post:
         for comp, targets in comp_targets:
             post_st = run_remote_check(ssh_post, comp, targets, firmware, obs)
@@ -960,10 +974,10 @@ def _execute_restore_jobs(
                 and post_st.mmc_mount == "ro"
                 and post_st.service_enabled != "enabled"
             ):
-                raise InstallerError(f"[{comp.key}] Post-restore check did not match clean stock state.")
+                raise InstallerError(f"[{comp.key}] 还原后校验未恢复到纯净原厂状态。")
         _cleanup_device_backups(ssh_post, [c for c, _ in comp_targets])
         obs.progress(100, "还原校验通过")
-        obs.log("RESTORE VERIFIED: clean stock state on read-only mounts.")
+        obs.log("还原校验通过：所有文件已恢复为纯净原厂状态，分区已保持只读。")
         return 0
 
 
@@ -1095,7 +1109,7 @@ def _ensure_cluster_installed_ready(ssh: SSHClient, obs: ProgressObserver) -> st
     obs.log(f"Detected firmware: {firmware}")
     comp = COMPONENTS["cluster"]
     if not comp.supports_firmware(firmware):
-        raise InstallerError(f"Firmware {firmware} does not support cluster component.")
+        raise InstallerError(f"固件 {firmware} 不支持仪表投屏模块。")
 
     probe = ssh.run(
         "test -f /opt/nac-cluster-map/config && test -x /opt/nac-cluster-map/cluster-run.sh && echo INSTALLED=1 || echo INSTALLED=0; "
@@ -1134,7 +1148,7 @@ def _write_cluster_config_on_opt(ssh: SSHClient, content: str, *, create_bak: bo
 
 def _restart_installed_cluster_services(ssh: SSHClient, obs: ProgressObserver) -> None:
     """Restart installed cluster & CarPlay services in dependency order so config takes effect."""
-    obs.log("Restarting installed cluster services: stop carplayapplication -> nac-cluster-cpdec/map & oip-pi-dipo -> carplayapplication")
+    obs.log("正在重启已安装的仪表投屏服务（carplayapplication -> nac-cluster-cpdec/map & oip-pi-dipo -> carplayapplication）...")
     ssh.run(
         "systemctl stop ovip-sys-conn-carplayapplication.service || true && "
         "sleep 1 && "
@@ -1165,7 +1179,7 @@ def apply_cluster_config_to_device(
         new_text = cluster_calibration.render(current_text)
         obs.progress(55, "备份原配置并写入 /opt/nac-cluster-map/config...")
         _write_cluster_config_on_opt(ssh, new_text, create_bak=True)
-        obs.log("Updated /opt/nac-cluster-map/config (original backed up at /opt/nac-cluster-map/config.bak).")
+        obs.log("已更新 /opt/nac-cluster-map/config（原配置已备份到 /opt/nac-cluster-map/config.bak）。")
         obs.progress(75, "重启仪表与 CarPlay 服务...")
         _restart_installed_cluster_services(ssh, obs)
     obs.progress(100, "已应用到车机（持久化生效）")
@@ -1190,14 +1204,14 @@ def restore_cluster_config_on_device(
         has_bak = ssh.run(f"test -f {shlex.quote(_CLUSTER_CFG_BAK)} && echo 1 || echo 0").stdout.strip() == "1"
         if has_bak:
             restored_text = ssh.run(f"cat {shlex.quote(_CLUSTER_CFG_BAK)}").stdout
-            obs.log("Restoring /opt/nac-cluster-map/config from /opt/nac-cluster-map/config.bak...")
+            obs.log("正在从 /opt/nac-cluster-map/config.bak 还原 /opt/nac-cluster-map/config...")
         else:
             if default_config_text is None:
                 from components.cluster_map.calibration import CONFIG as DEFAULT_CONFIG
 
                 default_config_text = DEFAULT_CONFIG.read_text(encoding="utf-8")
             restored_text = default_config_text
-            obs.log("No config.bak on device; restoring /opt/nac-cluster-map/config to toolkit default...", level="warn")
+            obs.log("车机上未找到 config.bak，已将 /opt/nac-cluster-map/config 恢复为工具箱默认配置...", level="warn")
         obs.progress(60, "还原 /opt/nac-cluster-map/config...")
         _write_cluster_config_on_opt(ssh, restored_text, create_bak=False)
         obs.progress(80, "重启仪表与 CarPlay 服务...")

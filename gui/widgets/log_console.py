@@ -91,7 +91,7 @@ class LogConsole(QWidget):
             self,
             "导出运行日志",
             f"nac-toolkit-{time.strftime('%Y%m%d_%H%M%S')}.log",
-            "Log Files (*.log *.txt);;All Files (*)",
+            "日志文件 (*.log *.txt);;所有文件 (*)",
         )
         if not path_str:
             return

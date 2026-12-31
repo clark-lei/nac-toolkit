@@ -24,15 +24,8 @@
     "path": "opt/nac-cluster-map/nacu06-cpdec",
     "permissions": "755",
     "before": "absent",
-    "after": "4e9ac5232a1c140868f88766b02447c6f3546a3c31fe4d4422c37c86cd7a2199",
+    "after": "9c63e1641baca16fc3dd7fb61cfc9538a89793e3b63643f36a8fe14940464281",
     "helper": "nacu06-cpdec"
-  },
-  {
-    "path": "opt/nac-cluster-map/nacu06-scale",
-    "permissions": "755",
-    "before": "absent",
-    "after": "7ca8c4ec4b88c7c574e4a186071d2949cfcb88f6720dc965b4166ebdc1c56c93",
-    "helper": "nacu06-scale"
   },
   {
     "path": "opt/nac-cluster-map/nacu06-clustermap",
@@ -45,14 +38,14 @@
     "path": "opt/nac-cluster-map/cluster-run.sh",
     "permissions": "755",
     "before": "absent",
-    "after": "e86f888e01684a3133d85e28321aa363d6f4e2357ea7916cdeea4e9506ab6115",
+    "after": "794c020595ea948581a781895d4c918228a8ebc4a477a3c2d23f52b823beab08",
     "helper": "cluster-run.sh"
   },
   {
     "path": "opt/nac-cluster-map/config",
     "permissions": "644",
     "before": "absent",
-    "after": "f84711970dc388c62dde8d11b85981f714453a6be833b8993aae292f623f39b0",
+    "after": "0fdee9025adb329dbe529aea563544bfb4f9e160069d89b52f2637b2d0ded652",
     "helper": "config"
   },
   {
@@ -89,5 +82,33 @@
     "before": "absent",
     "after": "151a9741a9e9bfbb240f94a285a6ab55329a232aa8178df92ffd561b35e2f72f",
     "helper": "nac-cluster-amap-restore.service"
+  },
+  {
+    "path": "opt/nac-cluster-map/nacu06-ui",
+    "permissions": "755",
+    "before": "absent",
+    "after": "cf9b6d80106a48a9a235f0a983b30521df4265118f99d1f6293865713fd5d9f4",
+    "helper": "nacu06-ui"
+  },
+  {
+    "path": "etc/systemd/system/nac-cluster-ui.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "0ad1d0f5b1cf7d4641bc19e512d5087286faee23a574392b56454e460ba50a6a",
+    "helper": "nac-cluster-ui.service"
+  },
+  {
+    "path": "opt/nac-cluster-map/libnacu06cpturns_cn.so",
+    "permissions": "755",
+    "before": "absent",
+    "after": "d2e9892780afd6657d7f48205c616dd2576e5ffba733466a666270cf6d672db8",
+    "helper": "libnacu06cpturns_cn.so"
+  },
+  {
+    "path": "opt/nac-cluster-map/nacu06-nav-cn",
+    "permissions": "755",
+    "before": "absent",
+    "after": "c951f1da1943311d658a8c5982a04ab38df7f691ee6728e4553b004d24147644",
+    "helper": "nacu06-nav-cn"
   }
 ]

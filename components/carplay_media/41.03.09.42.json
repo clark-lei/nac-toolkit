@@ -1,0 +1,9 @@
+[
+  {
+    "path": "opt/nac-carplay-media/nacu10-patch",
+    "permissions": "755",
+    "before": "absent",
+    "after": "e098f93133ff437cc7303dee034fa4be76ea556ff17a0a1692605797efb368ed",
+    "helper": "nacu10-patch"
+  }
+]

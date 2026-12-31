@@ -7,17 +7,13 @@ CARPLAY_W=800
 CARPLAY_H=480
 CARPLAY_PICTURE="sx=113 sy=212 sw=340 sh=123"
 # 上报给 iPhone 的虚拟物理尺寸（毫米），影响手机端布局和字号。
-CARPLAY_PW=640
-CARPLAY_PH=384
+CARPLAY_PW=310
+CARPLAY_PH=186
 # 仪表和中控各自请求的帧率。中控设为 0 时省略 mfps。
 CARPLAY_CLUSTER_FPS=15
 CARPLAY_MAIN_FPS=25
 # 设为 1 会向副屏代理传 noviews；默认保留视图信息。
 CARPLAY_NOVIEWS=0
-
-# 0 直接使用解码帧。1 启用专用 1280x768 -> 800x480 缩放器，
-# 须同时将 W/H 和 PICTURE 的宽高改回 1280x768。
-CARPLAY_SCALE=0
 
 # 本地绘制的取景框，按最终 800x480 帧填写 x,y,宽,高（像素）。
 SRC_FULL=0,0,800,330

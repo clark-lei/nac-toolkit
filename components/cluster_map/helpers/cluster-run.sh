@@ -20,6 +20,7 @@ ACTION="${1:-}"
 BASE_DIR="${2:-/opt/nac-cluster-map}"
 CFG="$BASE_DIR/config"
 
+CLUSTER_MAP_ENABLED="1"
 CLUSTER="cirocco"
 SRC_FULL="0,80,800,396"
 SRC_WINDOW="120,80,560,342"
@@ -32,7 +33,6 @@ CARPLAY_PH="186"
 CARPLAY_W="800"
 CARPLAY_H="480"
 CARPLAY_NOVIEWS="0"
-CARPLAY_SCALE="0"
 CARPLAY_URL=""
 START_PAUSE="10"
 HIDE_UNMAPPED="1"
@@ -48,6 +48,10 @@ full_height_ok() {
 
 case "$ACTION" in
     init-cp)
+        if [ "${CLUSTER_MAP_ENABLED:-1}" = "0" ]; then
+            rm -f /tmp/nacu06-cpalt /tmp/nacu06-cpalt.new
+            exit 0
+        fi
         crop="${CARPLAY_PICTURE:-}"
         old_ifs=$IFS
         IFS=,
@@ -62,7 +66,7 @@ case "$ACTION" in
         fi
         cp_cfg="$cp_cfg fps=${CARPLAY_CLUSTER_FPS:-15}"
         # w/h are the CarPlay second display's pixel size.  pw/ph are only its
-        # physical size.  Scheme B needs w/h=1280x768, then scales to 800x480.
+        # physical size.
         [ -n "${CARPLAY_W:-}" ] && cp_cfg="$cp_cfg w=$CARPLAY_W"
         [ -n "${CARPLAY_H:-}" ] && cp_cfg="$cp_cfg h=$CARPLAY_H"
         [ -n "${CARPLAY_PW:-}" ] && cp_cfg="$cp_cfg pw=$CARPLAY_PW"
@@ -76,25 +80,19 @@ case "$ACTION" in
         chmod 666 /tmp/nacu06-cpalt.log
         ;;
     cpdecoder)
+        if [ "${CLUSTER_MAP_ENABLED:-1}" = "0" ]; then
+            while :; do sleep 3600; done
+        fi
         [ -x "$BASE_DIR/nacu06-cpdec" ] || { echo "cluster-run: missing $BASE_DIR/nacu06-cpdec" >&2; sleep 30; exit 1; }
         [ -f /tmp/nacu06-cpdec.log ] && mv -f /tmp/nacu06-cpdec.log /tmp/nacu06-cpdec.log.1 2>/dev/null || true
         umask 000
-        if [ "${CARPLAY_SCALE:-0}" = "1" ]; then
-            [ -x "$BASE_DIR/nacu06-scale" ] || { echo "cluster-run: missing $BASE_DIR/nacu06-scale" >&2; sleep 30; exit 1; }
-            # CarPlay renders a 1280x768 canvas, cpdec writes that high-quality
-            # frame, and the scaler publishes a stock 800x480 frame for the
-            # unchanged display program.  The scaler belongs to the same
-            # systemd cgroup and dies with cpdec when the service stops.
-            "$BASE_DIR/nacu06-scale" \
-                --in /tmp/nacu06-cluster-frame \
-                --out /tmp/nacu06-cluster-frame-800 \
-                --decode-ppid "$$" \
-                --fps "${CARPLAY_CLUSTER_FPS:-15}" \
-                > /tmp/nacu06-scale.log 2>&1 &
-        fi
         exec "$BASE_DIR/nacu06-cpdec" --listen /tmp/nacu06-cp.sock --frame /tmp/nacu06-cluster-frame > /tmp/nacu06-cpdec.log 2>&1
         ;;
     display)
+        if [ "${CLUSTER_MAP_ENABLED:-1}" = "0" ]; then
+            rm -f /tmp/nacu06-nomap
+            while :; do sleep 3600; done
+        fi
         [ -x "$BASE_DIR/nacu06-clustermap" ] || { echo "cluster-run: missing $BASE_DIR/nacu06-clustermap" >&2; sleep 30; exit 1; }
         while [ ! -e /tmp/window_manager_started ]; do
             usleep 200000
@@ -104,10 +102,12 @@ case "$ACTION" in
         # kernel moves the cluster fb memory; drawing before that drew into
         # memory that was no longer the cluster's (the hangs of older builds).
         case "$START_PAUSE" in ''|*[!0-9]*) START_PAUSE=10 ;; esac
+        if [ -r /proc/uptime ] && awk '{exit ($1 >= 60 ? 0 : 1)}' /proc/uptime; then
+            [ "$START_PAUSE" -gt 1 ] && START_PAUSE=1
+        fi
         p=0
         while [ "$p" -lt "$START_PAUSE" ]; do sleep 1; p=$((p + 1)); done
         frame_file="/tmp/nacu06-cluster-frame"
-        [ "${CARPLAY_SCALE:-0}" = "1" ] && frame_file="/tmp/nacu06-cluster-frame-800"
         set -- --seconds 0 --frame-file "$frame_file" --log /tmp/nacu06-clustermap.log
         [ -n "$SRC_FULL" ] && set -- "$@" --src "$SRC_FULL"
         [ -n "$SRC_WINDOW" ] && set -- "$@" --src-window "$SRC_WINDOW"
@@ -116,6 +116,9 @@ case "$ACTION" in
         [ "$ONLY_OFF_SCREEN" = 1 ] && set -- "$@" --away
         rm -f /tmp/nacu06-nomap
         [ "$HIDE_UNMAPPED" = 1 ] && set -- "$@" --nomap-flag /tmp/nacu06-nomap
+        if [ -x "$BASE_DIR/nacu06-nav-cn" ] && [ "${CN_ETA:-1}" = "1" ]; then
+            "$BASE_DIR/nacu06-nav-cn" > /tmp/nacu06-nav-cn.log 2>&1 &
+        fi
         # shellcheck disable=SC2086
         exec "$BASE_DIR/nacu06-clustermap" "$@" $EXTRA
         ;;

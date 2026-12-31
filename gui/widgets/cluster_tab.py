@@ -19,6 +19,11 @@ from core.ssh_client import SSHClient
 from gui.widgets.cluster_canvas import ClusterCanvas, ResultPreview, NAMES, snap
 
 PHYSICAL_PRESETS = ((155, 93), (207, 124), (248, 149), (310, 186), (400, 240), (500, 300))
+SRC_FULL_PRESETS = (
+    ("大", (120, 40, 560, 240), "裁剪 560×240 由硬件放大（元素最大）"),
+    ("中", (0, 0, 800, 330), "默认 800×330（1:1 比例）"),
+    ("小", (0, 0, 800, 480), "全画幅 800×480（视野最广、元素最小）"),
+)
 
 HELP = (
     "框住希望在仪表大地图上看到的部分。",
@@ -73,6 +78,13 @@ class ClusterTab(QWidget):
         eta.setChecked(True)
         eta.toggled.connect(self.toggle_eta)
         layers.addWidget(eta)
+        layers.addSpacing(12)
+        layers.addWidget(QLabel("地图比例"))
+        for label, rect, tip in SRC_FULL_PRESETS:
+            btn = QPushButton(label)
+            btn.setToolTip(tip)
+            btn.clicked.connect(lambda _=False, r=rect: self.apply_scale_preset(r))
+            layers.addWidget(btn)
         layers.addStretch()
         body = QHBoxLayout()
         layout.addLayout(body, 1)
@@ -159,6 +171,10 @@ class ClusterTab(QWidget):
 
     def change_height(self):
         self.display(replace(self.canvas.model, height=self.height_choice.currentData()))
+
+    def apply_scale_preset(self, rect):
+        self.select.setCurrentIndex(0)
+        self.display(replace(self.canvas.model, boxes=(rect, *self.canvas.model.boxes[1:])))
 
     def import_model(self, model):
         if self.height_choice.findData(model.height) < 0:

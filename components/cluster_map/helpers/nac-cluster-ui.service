@@ -1,0 +1,15 @@
+[Unit]
+Description=NAC CN Wave 4 06 On-Screen Cluster Calibration UI
+ConditionPathExists=!/run/prohibit_service_start
+After=wayland.service nac-cluster-map.service
+
+[Service]
+ExecStart=/bin/sh -c 'until test -x /opt/nac-cluster-map/nacu06-ui; do usleep 100000; done; exec /opt/nac-cluster-map/nacu06-ui'
+ExecStopPost=-/bin/sh -c '/opt/nac-cluster-map/nacu06-ui --restore-fb >/dev/null 2>&1 || echo 4 > /sys/class/graphics/fb1/blank 2>/dev/null || true'
+TimeoutStopSec=5
+StandardOutput=null
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

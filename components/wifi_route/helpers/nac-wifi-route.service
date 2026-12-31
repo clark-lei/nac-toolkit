@@ -1,0 +1,13 @@
+[Unit]
+Description=NAC CN Wave 4 11 Wi-Fi Default Route Watcher
+ConditionPathExists=!/run/prohibit_service_start
+After=connman.service wifi.service
+
+[Service]
+ExecStart=/bin/sh -c 'until test -x /opt/nac-wifi-route/wifi-route-watch.sh; do usleep 100000; done; exec /bin/sh /opt/nac-wifi-route/wifi-route-watch.sh'
+StandardOutput=null
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

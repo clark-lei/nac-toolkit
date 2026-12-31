@@ -122,7 +122,8 @@ class NacTab(QWidget):
         grid = QGridLayout(cards_host)
         grid.setContentsMargins(0, 0, 4, 0)
         grid.setSpacing(8)
-        for idx, (key, spec) in enumerate(COMPONENTS.items()):
+        visible_specs = [(key, spec) for key, spec in COMPONENTS.items() if key not in {"camera", "themes", "carplay_media", "wifi_route"}]
+        for idx, (key, spec) in enumerate(visible_specs):
             card = ComponentCard(spec)
             card.sig_action.connect(self._on_card_action)
             self._cards[key] = card
@@ -305,8 +306,10 @@ class NacTab(QWidget):
             return
         ip, port, user, pwd = params
 
+        visible_components = ",".join(self._cards.keys())
+
         def job(obs):
-            return check_components(ip, component="all", user=user, port=port, password=pwd, observer=obs)
+            return check_components(ip, component=visible_components, user=user, port=port, password=pwd, observer=obs)
 
         self.sig_request_task.emit("检查全部组件状态", job)
 

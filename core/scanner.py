@@ -33,7 +33,7 @@ def parse_ipv4(raw: str) -> str:
     try:
         return str(ipaddress.IPv4Address(raw.strip()))
     except ipaddress.AddressValueError as exc:
-        raise InstallerError(f"Invalid IPv4 address: {raw!r}") from exc
+        raise InstallerError(f"无效的 IPv4 地址: {raw!r}") from exc
 
 
 def normalize_mac(raw: str) -> str | None:
@@ -249,9 +249,9 @@ def scan_nac_devices(
         try:
             net = ipaddress.IPv4Network(subnet, strict=False)
         except ValueError as exc:
-            raise InstallerError(f"Invalid subnet: {subnet!r}") from exc
+            raise InstallerError(f"无效的子网格式: {subnet!r}") from exc
         if net.num_addresses > 1024:
-            raise InstallerError(f"Subnet too large to scan safely ({net.num_addresses} hosts); pass a /24.")
+            raise InstallerError(f"子网范围过大（{net.num_addresses} 台主机），请指定 /24 网段。")
         networks = [net]
     else:
         networks = detect_local_subnets()
@@ -268,11 +268,11 @@ def scan_nac_devices(
             pass
 
     if not scan_ips:
-        obs.log("No active local IPv4 subnets detected. Connect to NAC Wi-Fi/hotspot or specify a /24 subnet.")
+        obs.log("未检测到本机活跃的 IPv4 网段，请先连接车机 Wi-Fi/热点或手动指定 /24 网段。")
         return []
 
     net_desc = ", ".join(str(n) for n in networks) if networks else "ARP cache"
-    obs.log(f"Scanning {len(scan_ips)} host(s) for SSH port {port} on: {net_desc} ...")
+    obs.log(f"正在扫描网段 {net_desc} 上的 {len(scan_ips)} 台主机（SSH 端口 {port}）...")
     obs.progress(10, "扫描局域网主机...")
 
     open_ssh: dict[str, str] = {}
@@ -305,7 +305,7 @@ def scan_nac_devices(
     infos: dict[str, dict[str, str] | None] = {}
     ssh_targets = [ip for ip in all_candidate_ips if ip in open_ssh]
     if ssh_targets:
-        obs.log(f"Found {len(ssh_targets)} SSH host(s); probing NAC firmware identity...")
+        obs.log(f"发现 {len(ssh_targets)} 台开放 SSH 的主机，正在识别 NAC 车机固件信息...")
         obs.progress(76, f"验证车机身份 (0/{len(ssh_targets)})")
         paramiko_logger = logging.getLogger("paramiko.transport")
         prev_level = paramiko_logger.level
@@ -374,10 +374,10 @@ def scan_nac_devices(
 
     obs.progress(100, "扫描完成")
     if not candidates:
-        obs.log("No SSH devices or Continental NAC MAC addresses found.")
+        obs.log("未发现开放 SSH 的设备或大陆 NAC 车机 MAC 地址。")
         return []
 
-    obs.log(f"Found {len(candidates)} candidate(s):")
+    obs.log(f"共找到 {len(candidates)} 台候选设备：")
     for idx, c in enumerate(candidates, 1):
         tags = []
         if c.vendor:

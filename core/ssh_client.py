@@ -134,12 +134,12 @@ class SSHClient:
             try:
                 self._client = self._open_paramiko()
             except Exception as exc:
-                raise InstallerError(f"Failed to open SSH connection to {self.target}: {exc}") from exc
+                raise InstallerError(f"无法建立到 {self.target} 的 SSH 连接: {exc}") from exc
             return
 
         ssh_bin = shutil.which("ssh")
         if ssh_bin is None:
-            raise InstallerError("Neither paramiko nor system 'ssh' binary is available.")
+            raise InstallerError("未找到 paramiko 或系统 ssh 客户端。")
         if self._use_mux:
             self._ctl_dir = tempfile.TemporaryDirectory(prefix="nac-ssh-")
             self._ctl_path = Path(self._ctl_dir.name) / "ctl"
@@ -174,7 +174,7 @@ class SSHClient:
             ]
             res = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=False)
         if res.returncode != 0:
-            raise InstallerError(f"Failed to open SSH connection to {self.target}")
+            raise InstallerError(f"无法建立到 {self.target} 的 SSH 连接")
 
     def run(
         self,
@@ -189,7 +189,7 @@ class SSHClient:
             try:
                 transport = self._client.get_transport()
                 if transport is None or not transport.is_active():
-                    raise InstallerError(f"SSH transport closed to {self.target}")
+                    raise InstallerError(f"到 {self.target} 的 SSH 连接已断开")
                 channel = transport.open_session(timeout=timeout)
                 channel.settimeout(timeout)
                 channel.exec_command(remote_cmd)
@@ -223,7 +223,7 @@ class SSHClient:
                         raise CancelledError(f"SSH connection closed during command: {remote_cmd}")
                     if time.monotonic() > deadline:
                         channel.close()
-                        raise InstallerError(f"SSH command timed out after {timeout}s: {remote_cmd}")
+                        raise InstallerError(f"SSH 命令执行超时（超过 {timeout} 秒）: {remote_cmd}")
                     if not did_read:
                         if channel.exit_status_ready():
                             time.sleep(0.005)
@@ -245,7 +245,7 @@ class SSHClient:
             except InstallerError:
                 raise
             except Exception as exc:
-                raise InstallerError(f"SSH command error ({remote_cmd}): {exc}") from exc
+                raise InstallerError(f"SSH 命令执行出错 ({remote_cmd}): {exc}") from exc
 
             if capture_binary:
                 proc = subprocess.CompletedProcess(remote_cmd, rc, raw_out, raw_err)

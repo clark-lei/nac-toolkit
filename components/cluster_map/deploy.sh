@@ -8,11 +8,13 @@ export LC_ALL
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 
-SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.29.40_NAC NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.20_NAC NAC_SOC_SYS_41.03.05.22_NAC NAC_SOC_SYS_41.03.09.42_NAC"
+SUPPORTED_VERSIONS="NAC_SOC_SYS_41.02.29.40_NAC NAC_SOC_SYS_41.02.35.50_NAC NAC_SOC_SYS_41.02.65.40_NAC NAC_SOC_SYS_41.02.65.42_NAC NAC_SOC_SYS_41.03.05.20_NAC NAC_SOC_SYS_41.03.05.22_NAC NAC_SOC_SYS_41.03.09.42_NAC"
 SERVICE_NAME="nac-cluster-map.service"
 CPDEC_SERVICE="nac-cluster-cpdec.service"
 AMAP_SERVICE="nac-cluster-amap-restore.service"
+UI_SERVICE="nac-cluster-ui.service"
 DIPO_DROPIN_NAME="40-nac-cluster-map-dipo.conf"
+ETA_DROPIN_NAME="99-nacu06-eta.conf"
 WORK_BASE="/tmp/nac-cn-wave4-cluster"
 LOCK_DIR="/tmp/nac-cn-wave4-cluster.lock"
 TEST_DIR="/tmp/nac-cluster-map-test"
@@ -70,6 +72,26 @@ die() {
 
 file_sha256() {
     sha256sum "$1" | awk '{print $1}'
+}
+
+guard_sha_matches() {
+    [ "$4" = "$3" ] && return 0
+    if [ "$1" = "usr/lib/libiap.so" ] && [ -f "$2" ]; then
+        _tmp_iap="/tmp/.nac_guard_libiap.$$"
+        if cp "$2" "$_tmp_iap" 2>/dev/null; then
+            _b=$(dd if="$_tmp_iap" bs=1 skip=34456 count=1 2>/dev/null | od -tx1 | head -n 1 | awk '{print $2}')
+            if [ "$_b" = "01" ]; then
+                printf '\000' | dd bs=1 seek=34456 1<>"$_tmp_iap" 2>/dev/null
+                _norm_sha=$(file_sha256 "$_tmp_iap")
+                if [ "$_norm_sha" = "$3" ]; then
+                    rm -f "$_tmp_iap"
+                    return 0
+                fi
+            fi
+            rm -f "$_tmp_iap"
+        fi
+    fi
+    return 1
 }
 
 get_firmware_version() {
@@ -275,6 +297,102 @@ sync_preload() {
     fi
 }
 
+read_bin_hex() {
+    dd if="$1" bs=1 skip="$2" count="$3" 2>/dev/null | hexdump -v -e '1/1 "%02x"'
+}
+
+verify_eta_bridge_compat() {
+    ipod_bin="/usr/bin/ipod-player"
+    if [ ! -f "$ipod_bin" ]; then
+        echo "[cluster_eta] 跳过转向/ETA 桥接：未找到 $ipod_bin"
+        return 1
+    fi
+
+    # Verify non-PIE ET_EXEC (e_type == 0x0002 at offset 16)
+    e_type=$(read_bin_hex "$ipod_bin" 16 2)
+    if [ "$e_type" != "0200" ]; then
+        echo "[cluster_eta] 跳过转向/ETA 桥接：$ipod_bin 不是固定地址可执行文件 (e_type=$e_type)"
+        return 1
+    fi
+
+    # Verify OPS_DATA_ADDR (0x3ab0c -> file offset 0x2ab0c = 174860):
+    # {0, FUNC_WRITE (0x0002439c), FUNC_READ (0x000244a4)}
+    ops_hex=$(read_bin_hex "$ipod_bin" 174860 12)
+    if [ "$ops_hex" != "000000009c430200a4440200" ]; then
+        echo "[cluster_eta] 跳过转向/ETA 桥接：$ipod_bin 通信表 @0x3ab0c 不匹配 (实际=${ops_hex:-空})"
+        return 1
+    fi
+
+    # Verify FUNC_WRITE (0x2439c -> file offset 0x1c39c = 115612) prologue
+    wr_hex=$(read_bin_hex "$ipod_bin" 115612 16)
+    if [ "$wr_hex" != "ff412de90080a0e1d8309fe50150a0e1" ]; then
+        echo "[cluster_eta] 跳过转向/ETA 桥接：$ipod_bin FUNC_WRITE @0x2439c 指令不匹配 (实际=${wr_hex:-空})"
+        return 1
+    fi
+
+    # Verify FUNC_READ (0x244a4 -> file offset 0x1c4a4 = 115876) prologue
+    rd_hex=$(read_bin_hex "$ipod_bin" 115876 16)
+    if [ "$rd_hex" != "f04f2de914d04de230719fe500b0a0e1" ]; then
+        echo "[cluster_eta] 跳过转向/ETA 桥接：$ipod_bin FUNC_READ @0x244a4 指令不匹配 (实际=${rd_hex:-空})"
+        return 1
+    fi
+
+    # Verify nacu06-nav-cn target shared libraries and required C++ symbols
+    qt_so="/usr/lib/libQt5Core.so.5"
+    sf_so="/usr/lib/ovip/AppFwk/Domains/libAfwSensorFwService.so"
+    ne_so="/usr/lib/ovip/AppFwk/Domains/libAfwNavExport.so.1.0.0"
+    for so_f in "$qt_so" "$sf_so" "$ne_so"; do
+        if [ ! -f "$so_f" ]; then
+            echo "[cluster_eta] 跳过转向/ETA 桥接：缺少导航依赖库 $so_f"
+            return 1
+        fi
+    done
+
+    for sym in _ZN16QCoreApplicationC1ERiPPci; do
+        if ! grep -Fq "$sym" "$qt_so"; then
+            echo "[cluster_eta] 跳过转向/ETA 桥接：$qt_so 缺少符号 $sym"
+            return 1
+        fi
+    done
+    for sym in _ZN13SensorPrivateC1EP7QObject _ZN20SensorFwkServiceImplC1EP7QObjectP13SensorPrivate; do
+        if ! grep -Fq "$sym" "$sf_so"; then
+            echo "[cluster_eta] 跳过转向/ETA 桥接：$sf_so 缺少符号 $sym"
+            return 1
+        fi
+    done
+    for sym in _ZN10InfoNavMsgC1EP16SensorFwkService _ZN10InfoNavMsg4sendEv _ZN12NavRosaceMsgC1EP16SensorFwkService _ZN12NavRosaceMsg4sendEv; do
+        if ! grep -Fq "$sym" "$ne_so"; then
+            echo "[cluster_eta] 跳过转向/ETA 桥接：$ne_so 缺少符号 $sym"
+            return 1
+        fi
+    done
+
+    echo "[cluster_eta] 校验通过：ipod-player 地址与导航库符号匹配，已启用转向/ETA 桥接"
+    return 0
+}
+
+sync_mms_eta_dropin() {
+    eta_dir="/etc/systemd/system/mms-device-monitor.service.d"
+    eta_conf="$eta_dir/$ETA_DROPIN_NAME"
+    if [ -f /opt/nac-cluster-map/libnacu06cpturns_cn.so ]; then
+        if verify_eta_bridge_compat; then
+            ensure_rw_for_rel "etc/dummy"
+            ensure_dir_tracked "$eta_dir"
+            cat > "$eta_conf" <<'EOF'
+[Service]
+Environment=LD_PRELOAD=/opt/nac-cluster-map/libnacu06cpturns_cn.so
+Environment=NAC_IAP2_RG=1
+EOF
+            chmod 644 "$eta_conf" || true
+            return 0
+        fi
+    fi
+    if [ -f "$eta_conf" ]; then
+        ensure_rw_for_rel "etc/dummy"
+        rm -f "$eta_conf" 2>/dev/null || true
+    fi
+}
+
 ensure_dir_tracked() {
     dir="$1"
     [ -d "$dir" ] && return 0
@@ -340,7 +458,9 @@ run_check() {
         dst="/$rel"
         if [ -f "$dst" ]; then
             got=$(file_sha256 "$dst")
-            if [ "$got" = "$after" ]; then
+            if [ "$before" = "$after" ] && guard_sha_matches "$rel" "$dst" "$after" "$got"; then
+                installed=$((installed + 1))
+            elif [ "$got" = "$after" ]; then
                 installed=$((installed + 1))
             elif [ "$got" = "$before" ]; then
                 pending=$((pending + 1))
@@ -467,7 +587,7 @@ run_install() {
         if [ "$before" = "$after" ]; then
             [ -f "$dst" ] || die "Guard target $dst is missing"
             got=$(file_sha256 "$dst")
-            [ "$got" = "$after" ] || die "Guard target $dst SHA mismatch: got $got, expected $after"
+            guard_sha_matches "$rel" "$dst" "$after" "$got" || die "Guard target $dst SHA mismatch: got $got, expected $after"
             continue
         fi
 
@@ -518,7 +638,7 @@ run_install() {
     done < "$STAGE_DIR/profile.tsv"
 
     wants_dir="/etc/systemd/system/multi-user.target.wants"
-    for svc in "$CPDEC_SERVICE" "$SERVICE_NAME" "$AMAP_SERVICE"; do
+    for svc in "$CPDEC_SERVICE" "$SERVICE_NAME" "$AMAP_SERVICE" "$UI_SERVICE"; do
         wants_link="$wants_dir/$svc"
         if [ ! -L "$wants_link" ]; then
             ensure_rw_for_rel "etc/dummy"
@@ -542,6 +662,7 @@ run_install() {
     # Keep the shared LD_PRELOAD of oip-pi-dipo.service in sync (the wireless
     # feature shares this drop-in file with us).
     sync_preload
+    sync_mms_eta_dropin
 
     systemctl daemon-reload || true
     echo "INSTALL_PENDING_APPLIED=$pending_count"
@@ -583,6 +704,7 @@ run_restore() {
     systemctl stop "$SERVICE_NAME" 2>/dev/null || true
     systemctl stop "$CPDEC_SERVICE" 2>/dev/null || true
     systemctl stop "$AMAP_SERVICE" 2>/dev/null || true
+    systemctl stop "$UI_SERVICE" 2>/dev/null || true
     cleanup_runtime_state
 
     while IFS="$(printf '\t')" read -r bsha rel; do
@@ -605,7 +727,7 @@ run_restore() {
         fi
     done < "$BACKUP_DIR/before.tsv"
 
-    for svc in "$SERVICE_NAME" "$CPDEC_SERVICE" "$AMAP_SERVICE"; do
+    for svc in "$SERVICE_NAME" "$CPDEC_SERVICE" "$AMAP_SERVICE" "$UI_SERVICE"; do
         wants_link="/etc/systemd/system/multi-user.target.wants/$svc"
         if [ -L "$wants_link" ] || [ -e "$wants_link" ]; then
             ensure_rw_for_rel "etc/dummy"
@@ -625,6 +747,7 @@ run_restore() {
     # Our files are gone: rebuild the shared LD_PRELOAD drop-in so the
     # wireless feature (if installed) keeps working through the same file.
     sync_preload
+    sync_mms_eta_dropin
     rmdir /etc/systemd/system/oip-pi-dipo.service.d 2>/dev/null || true
 
     systemctl daemon-reload || true
@@ -636,13 +759,18 @@ run_untest() {
     echo "Stopping CarPlay Cluster Map test services and removing RAM overlays..."
     systemctl stop "$SERVICE_NAME" 2>/dev/null || true
     systemctl stop "$CPDEC_SERVICE" 2>/dev/null || true
+    systemctl stop "$UI_SERVICE" 2>/dev/null || true
     pkill -f "$TEST_DIR/opt/nac-cluster-map/nacu06-clustermap" 2>/dev/null || true
     pkill -f "$TEST_DIR/opt/nac-cluster-map/nacu06-cpdec" 2>/dev/null || true
+    pkill -f "$TEST_DIR/opt/nac-cluster-map/nacu06-ui" 2>/dev/null || true
+    pkill -f "$TEST_DIR/opt/nac-cluster-map/nacu06-nav-cn" 2>/dev/null || true
 
     rm -f "/run/systemd/system/$SERVICE_NAME" \
           "/run/systemd/system/$CPDEC_SERVICE" \
-          "/run/systemd/system/oip-pi-dipo.service.d/$DIPO_DROPIN_NAME"
-    rmdir "/run/systemd/system/oip-pi-dipo.service.d" 2>/dev/null || true
+          "/run/systemd/system/$UI_SERVICE" \
+          "/run/systemd/system/oip-pi-dipo.service.d/$DIPO_DROPIN_NAME" \
+          "/run/systemd/system/mms-device-monitor.service.d/$ETA_DROPIN_NAME"
+    rmdir "/run/systemd/system/oip-pi-dipo.service.d" "/run/systemd/system/mms-device-monitor.service.d" 2>/dev/null || true
 
     cleanup_runtime_state
 
@@ -657,7 +785,7 @@ run_untest() {
     sh "$STAGE_DIR/dipo-ram-preload.sh" || die "Failed to reconcile DIPO RAM preload"
     systemctl daemon-reload || true
     if [ -f "/etc/systemd/system/$SERVICE_NAME" ]; then
-        systemctl start "$CPDEC_SERVICE" "$SERVICE_NAME" 2>/dev/null || true
+        systemctl start "$CPDEC_SERVICE" "$SERVICE_NAME" "$UI_SERVICE" 2>/dev/null || true
     fi
     if [ "$NO_RESTART" -eq 0 ]; then
         systemctl stop ovip-sys-conn-carplayapplication.service 2>/dev/null || true
@@ -680,10 +808,17 @@ run_test() {
     cp -a "$STAGE_DIR/files/." "$TEST_DIR/" || die "Failed to copy payload to tmpfs"
 
     base="$TEST_DIR/opt/nac-cluster-map"
-    chmod 755 "$base/libnacu06cpalt.so" "$base/nacu06-cpdec" "$base/nacu06-clustermap" "$base/cluster-run.sh" "$base/nacu06-scale"
+    chmod 755 "$base/libnacu06cpalt.so" "$base/nacu06-cpdec" "$base/nacu06-clustermap" "$base/cluster-run.sh" "$base/nacu06-ui" "$base/libnacu06cpturns_cn.so" "$base/nacu06-nav-cn"
     chmod 644 "$base/config"
 
-    mkdir -p /run/systemd/system /run/systemd/system/oip-pi-dipo.service.d
+    mkdir -p /run/systemd/system /run/systemd/system/oip-pi-dipo.service.d /run/systemd/system/mms-device-monitor.service.d
+    if verify_eta_bridge_compat; then
+        cat > "/run/systemd/system/mms-device-monitor.service.d/$ETA_DROPIN_NAME" <<EOF
+[Service]
+Environment=LD_PRELOAD=$base/libnacu06cpturns_cn.so
+Environment=NAC_IAP2_RG=1
+EOF
+    fi
 
     sh "$base/cluster-run.sh" init-cp "$base"
 
@@ -715,6 +850,20 @@ Restart=always
 RestartSec=5
 EOF
 
+    cat > "/run/systemd/system/$UI_SERVICE" <<EOF
+[Unit]
+Description=NAC CN Wave 4 06 On-Screen Cluster Calibration UI (RAM test)
+After=wayland.service $SERVICE_NAME
+
+[Service]
+ExecStart=$base/nacu06-ui
+ExecStopPost=-/bin/sh -c 'echo 4 > /sys/class/graphics/fb1/blank 2>/dev/null || true'
+TimeoutStopSec=5
+StandardOutput=null
+Restart=always
+RestartSec=3
+EOF
+
     cat > "/run/systemd/system/oip-pi-dipo.service.d/$DIPO_DROPIN_NAME" <<EOF
 [Service]
 ExecStartPre=-/bin/sh $base/cluster-run.sh init-cp $base
@@ -729,9 +878,11 @@ EOF
     fi
     systemctl restart "$CPDEC_SERVICE"
     systemctl restart "$SERVICE_NAME"
+    systemctl restart "$UI_SERVICE"
     if [ "$NO_RESTART" -eq 0 ]; then
         systemctl stop ovip-sys-conn-carplayapplication.service 2>/dev/null || true
         systemctl restart oip-pi-dipo.service
+        systemctl restart mms-device-monitor.service 2>/dev/null || true
         sleep 1
         systemctl start ovip-sys-conn-carplayapplication.service 2>/dev/null || true
     fi

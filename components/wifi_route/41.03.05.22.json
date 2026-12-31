@@ -1,0 +1,16 @@
+[
+  {
+    "path": "opt/nac-wifi-route/wifi-route-watch.sh",
+    "permissions": "755",
+    "before": "absent",
+    "after": "f26d0f13486b4083c83bea0ae084af873be1986cac179a3c1168773ad18ff738",
+    "helper": "wifi-route-watch.sh"
+  },
+  {
+    "path": "etc/systemd/system/nac-wifi-route.service",
+    "permissions": "644",
+    "before": "absent",
+    "after": "0343fc5f38092584c2bc179692041075ce871a0f6613fdf888bf90f159cb3672",
+    "helper": "nac-wifi-route.service"
+  }
+]

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable, Protocol
 
 from components.carlife_fullscreen import profile as carlife_profile
+from components.carplay_media import profile as carplay_media_profile
 from components.cluster_map import profile as cluster_profile
 from components.debloating import profile as debloat_profile
 from components.rear_camera import profile as camera_profile
@@ -16,9 +17,10 @@ from components.recipe import FIRMWARES, Target
 from components.speed_touch import profile as speed_profile
 from components.themes_menus import profile as themes_profile
 from components.true_fullscreen import profile as fullscreen_profile
+from components.wifi_route import profile as wifi_route_profile
 from components.wireless_carplay import profile as wireless_profile
 
-VERSION = "1.0.5"
+VERSION = "1.0.6"
 DEVICE_BACKUPS_ROOT = "/opt/nac-cn-wave4-backups"
 REMOTE_STAGE = "/tmp/nac-cn-wave4-stage"
 BACKUP_FILES = (
@@ -115,7 +117,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=wireless_profile.SERVICE,
         health_checks=(("CHECK_DIPO", "active"), ("CHECK_MMS", "active")),
         load_targets=wireless_profile.load_targets,
-        firmwares=("41.02.29.40", "41.02.65.42", "41.03.05.20", "41.03.05.22", "41.03.09.42"),
+        firmwares=("41.02.29.40", "41.02.35.50", "41.02.65.42", "41.03.05.20", "41.03.05.22", "41.03.06.16", "41.03.09.42"),
     ),
     "carlife": ComponentSpec(
         key="carlife",
@@ -125,7 +127,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
         service=carlife_profile.SERVICE,
         health_checks=(("CHECK_CARLIFE", "active"), ("CHECK_HMI", "active")),
         load_targets=carlife_profile.load_targets,
-        firmwares=("41.02.29.40", "41.02.65.40", "41.02.65.42", "41.03.05.20", "41.03.05.22", "41.03.09.42"),
+        firmwares=("41.02.29.40", "41.02.35.50", "41.02.65.40", "41.02.65.42", "41.03.05.20", "41.03.05.22", "41.03.06.16", "41.03.09.42"),
     ),
     "speed": ComponentSpec(
         key="speed",
@@ -168,7 +170,7 @@ COMPONENTS: dict[str, ComponentSpec] = {
     "cluster": ComponentSpec(
         key="cluster",
         title="仪表台导航投屏 (06)",
-        description="CarPlay 仪表副屏地图投屏解码与 800x480 适配（建议先 --test 实车验证）。",
+        description="CarPlay 仪表副屏地图投屏解码与 800x480 适配（支持两指双击中控屏实时调校）。",
         subpath="cluster_map",
         service=cluster_profile.SERVICE,
         health_checks=(
@@ -177,7 +179,25 @@ COMPONENTS: dict[str, ComponentSpec] = {
             ("CHECK_CARPLAY", "active"),
         ),
         load_targets=cluster_profile.load_targets,
-        firmwares=("41.02.29.40", "41.02.65.40", "41.02.65.42", "41.03.05.20", "41.03.05.22", "41.03.09.42"),
+        firmwares=("41.02.29.40", "41.02.35.50", "41.02.65.40", "41.02.65.42", "41.03.05.20", "41.03.05.22", "41.03.06.16", "41.03.09.42"),
+    ),
+    "carplay_media": ComponentSpec(
+        key="carplay_media",
+        title="CarPlay 歌名与封面 (10)",
+        description="全版本通用特征码启用 CarPlay 歌名/歌词、专辑封面及切歌刷新（与 02/06 无安装顺序限制）。",
+        subpath="carplay_media",
+        service=carplay_media_profile.SERVICE,
+        health_checks=(),
+        load_targets=carplay_media_profile.load_targets,
+    ),
+    "wifi_route": ComponentSpec(
+        key="wifi_route",
+        title="Wi-Fi 优先上网 (11)",
+        description="连上任意 Wi-Fi 后自动将默认路由切到 unifi0，不拔 ATB 盒子线也能正常联网更新高德地图。",
+        subpath="wifi_route",
+        service=wifi_route_profile.SERVICE,
+        health_checks=(),
+        load_targets=wifi_route_profile.load_targets,
     ),
 }
 COMPONENT_CHOICES = (*COMPONENTS.keys(), "all")
@@ -189,13 +209,13 @@ def resolve_components(choice: str) -> list[ComponentSpec]:
         return list(COMPONENTS.values())
     parts = [p.strip() for p in choice.split(",") if p.strip()]
     if not parts:
-        raise InstallerError(f"Unsupported component: {choice}")
+        raise InstallerError(f"不支持的模块: {choice}")
     seen: list[ComponentSpec] = []
     for part in parts:
         if part == "all":
             return list(COMPONENTS.values())
         if part not in COMPONENTS:
-            raise InstallerError(f"Unsupported component: {part}")
+            raise InstallerError(f"不支持的模块: {part}")
         spec = COMPONENTS[part]
         if spec not in seen:
             seen.append(spec)
