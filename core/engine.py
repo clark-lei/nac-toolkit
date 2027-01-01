@@ -272,6 +272,7 @@ def verify_backup_dir(backup_dir: Path, targets: list[Target], firmware: str = "
         "opt/nac-wireless-carplay/libnacu02aphide.so",
         "etc/systemd/system/bluetooth.service.d/zz-nacu02-bteir.conf",
     }
+    legacy_cluster_paths = {"opt/nac-cluster-map/nacu06-scale"}
     inventory = set(target_map)
     optional_added = {p for p, t in target_map.items() if t.before == "absent"}
     if wide_paths <= inventory:
@@ -280,6 +281,9 @@ def verify_backup_dir(backup_dir: Path, targets: list[Target], firmware: str = "
     allowed_legacy_removed = {
         p for p in legacy_wireless_paths
         if "opt/nac-wireless-carplay/libnacu02dipo.so" in inventory and expected.get(p) == "absent"
+    } | {
+        p for p in legacy_cluster_paths
+        if "opt/nac-cluster-map/nacu06-cpdec" in inventory and expected.get(p) == "absent"
     }
     valid_inventory = (
         expected_paths <= (inventory | allowed_legacy_removed)
