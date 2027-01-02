@@ -38,14 +38,14 @@
     "path": "opt/nac-cluster-map/cluster-run.sh",
     "permissions": "755",
     "before": "absent",
-    "after": "794c020595ea948581a781895d4c918228a8ebc4a477a3c2d23f52b823beab08",
+    "after": "27d51fc890e27d60c5a9ccd68ad217dc79cf08bac0376d5e18320f1b90c7fe07",
     "helper": "cluster-run.sh"
   },
   {
     "path": "opt/nac-cluster-map/config",
     "permissions": "644",
     "before": "absent",
-    "after": "0fdee9025adb329dbe529aea563544bfb4f9e160069d89b52f2637b2d0ded652",
+    "after": "a985c323801073fe33b7b53289cee36ba56271176b7a77df04996c26d6327ba5",
     "helper": "config"
   },
   {
@@ -87,7 +87,7 @@
     "path": "opt/nac-cluster-map/nacu06-ui",
     "permissions": "755",
     "before": "absent",
-    "after": "cf9b6d80106a48a9a235f0a983b30521df4265118f99d1f6293865713fd5d9f4",
+    "after": "0c3a7a79684bd4273dc60d63aeaf1e7adc354d9e47c65a1a252168a261636033",
     "helper": "nacu06-ui"
   },
   {
@@ -108,7 +108,14 @@
     "path": "opt/nac-cluster-map/nacu06-nav-cn",
     "permissions": "755",
     "before": "absent",
-    "after": "c951f1da1943311d658a8c5982a04ab38df7f691ee6728e4553b004d24147644",
+    "after": "b020c5ce686330c8a7652c17423aeb0184cdef12eb6a9f2a0cebec1285b8ef80",
     "helper": "nacu06-nav-cn"
+  },
+  {
+    "path": "opt/nac-cluster-map/nacu06-dlt-bridge",
+    "permissions": "755",
+    "before": "absent",
+    "after": "9c8959c84d9ec72296a158d9258c71a9a1e2adf2f117e730e085022caa27a3dc",
+    "helper": "nacu06-dlt-bridge"
   }
 ]

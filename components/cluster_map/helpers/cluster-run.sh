@@ -37,6 +37,7 @@ CARPLAY_URL=""
 START_PAUSE="10"
 HIDE_UNMAPPED="1"
 ONLY_OFF_SCREEN="0"
+CARD_MODE="long"
 
 [ -r "$CFG" ] && . "$CFG"
 
@@ -117,7 +118,12 @@ case "$ACTION" in
         rm -f /tmp/nacu06-nomap
         [ "$HIDE_UNMAPPED" = 1 ] && set -- "$@" --nomap-flag /tmp/nacu06-nomap
         if [ -x "$BASE_DIR/nacu06-nav-cn" ] && [ "${CN_ETA:-1}" = "1" ]; then
-            "$BASE_DIR/nacu06-nav-cn" > /tmp/nacu06-nav-cn.log 2>&1 &
+            "$BASE_DIR/nacu06-nav-cn" --card-mode "${CARD_MODE:-long}" > /tmp/nacu06-nav-cn.log 2>&1 &
+        fi
+        if [ -x "$BASE_DIR/nacu06-dlt-bridge" ]; then
+            mkdir -p /tmp/nacu06-bridge-bin && ln -sf "$BASE_DIR/nacu06-dlt-bridge" /tmp/nacu06-bridge-bin/dlt-receive
+            export DBUS_SYSTEM_BUS_ADDRESS="${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket}"
+            export PATH="/tmp/nacu06-bridge-bin:$PATH"
         fi
         # shellcheck disable=SC2086
         exec "$BASE_DIR/nacu06-clustermap" "$@" $EXTRA

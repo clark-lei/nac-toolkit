@@ -15,8 +15,11 @@ class Calibration:
     boxes: tuple[Rect, ...]
     height: int
     physical_mm: tuple[int, int]
+    card_mode: str = "long"
 
     def __post_init__(self):
+        if self.card_mode not in ("long", "short"):
+            raise ValueError("CARD_MODE 须为 long 或 short")
         if len(self.physical_mm) != 2 or any(type(mm) is not int or mm <= 0 for mm in self.physical_mm):
             raise ValueError("CARPLAY_PW 和 CARPLAY_PH 须为正整数毫米")
         if len(self.boxes) != len(LAYERS) or not 16 <= self.height <= 480 or self.height % 2:
@@ -41,11 +44,13 @@ class Calibration:
                 raise ValueError(f"无法读取 {key}")
             return tuple(map(int, match.groups()))
         xywh = r'(\d+),(\d+),(\d+),(\d+)'
+        card_mode = values.get("CARD_MODE", "long").strip('"').lower() or "long"
         return cls((rect("SRC_FULL", xywh),
                     rect("CARPLAY_PICTURE", r'sx=(\d+) sy=(\d+) sw=(\d+) sh=(\d+)'),
                     rect("SRC_WINDOW", xywh), rect("EXTRA", r'--popup --src-popup ' + xywh)),
                    int(values.get("FULL_HEIGHT", "0")),
-                   (int(values.get("CARPLAY_PW", "310")), int(values.get("CARPLAY_PH", "186"))))
+                   (int(values.get("CARPLAY_PW", "310")), int(values.get("CARPLAY_PH", "186"))),
+                   card_mode=card_mode)
 
     def render(self, template):
         full, picture, window, popup = self.boxes
@@ -54,9 +59,15 @@ class Calibration:
         values = dict(CARPLAY_PW=str(self.physical_mm[0]), CARPLAY_PH=str(self.physical_mm[1]),
                       SRC_FULL=csv(full), SRC_WINDOW=csv(window), FULL_HEIGHT=str(self.height),
                       EXTRA=f'"--popup --src-popup {csv(popup)}"',
-                      CARPLAY_PICTURE='"sx=%d sy=%d sw=%d sh=%d"' % picture)
-        return re.sub(r'^([A-Z_]+)=.*$', lambda m: m[1] + '=' + values[m[1]] if m[1] in values else m[0],
-                      template, flags=re.M)
+                      CARPLAY_PICTURE='"sx=%d sy=%d sw=%d sh=%d"' % picture,
+                      CARD_MODE=self.card_mode)
+        rendered = re.sub(r'^([A-Z_]+)=.*$', lambda m: m[1] + '=' + values[m[1]] if m[1] in values else m[0],
+                          template, flags=re.M)
+        if not re.search(r'^CARD_MODE=', rendered, flags=re.M):
+            if rendered and not rendered.endswith("\n"):
+                rendered += "\n"
+            rendered += f"CARD_MODE={self.card_mode}\n"
+        return rendered
 
     def apply(self, targets: list[Target]) -> list[Target]:
         result = []

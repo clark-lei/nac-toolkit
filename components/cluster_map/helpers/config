@@ -29,3 +29,5 @@ START_PAUSE=10
 HIDE_UNMAPPED=1
 # 1 传入 --away，仅在投影离开中控前台时绘制；0 不加此限制。
 ONLY_OFF_SCREEN=0
+# 仪表转向卡片距离模式：long=长距离(>2.4km 显示距离+ETA，无路名/无罗盘)，short=短距离(>2.4km 显示罗盘)
+CARD_MODE=long

@@ -38,6 +38,25 @@ typedef struct {
 static volatile sig_atomic_t g_stop = 0;
 static void on_sig(int s) { (void)s; g_stop = 1; }
 
+typedef enum {
+    CARD_MODE_LONG = 0,
+    CARD_MODE_SHORT = 1,
+} card_mode_t;
+
+static card_mode_t parse_card_mode(int argc, char **argv)
+{
+    const char *val = getenv("CARD_MODE");
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--card-mode") == 0 && i + 1 < argc) {
+            val = argv[++i];
+        } else if (strncmp(argv[i], "--card-mode=", 12) == 0) {
+            val = argv[i] + 12;
+        }
+    }
+    if (val && strcmp(val, "short") == 0) return CARD_MODE_SHORT;
+    return CARD_MODE_LONG;
+}
+
 /* Apple iAP2 ManeuverType -> PSA EPictoNumber (对照原厂 libGAdaptor.so initTurnIDMapEv) */
 static int map_iap2_picto(uint32_t t)
 {
@@ -63,29 +82,41 @@ static int map_iap2_picto(uint32_t t)
     }
 }
 
-/* 米数 -> PSA EDistance2Instruction 分段向下取整（41.03.05.22 实车标定） */
-static int map_dist_enum(int d_next)
+/* 原厂距离枚举表（提取自 libGAdaptor.so initEDistance2InstructionMapEv / initEPreInstructionDistanceMapEv） */
+static const int DIST_TABLE[30] = {
+    0,
+    10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+    150, 200, 250, 300, 350, 400,
+    600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400,
+    2600, 2800, 3000
+};
+
+/* 按原厂 tranInstructionDistance / tranPreinstructionDistance 的 middleDistance 规则查表 */
+static int lookup_dist_table(int d_next, int max_idx)
 {
     if (d_next <= 0) return 0;
-    if (d_next < 10) return 1;
-    if (d_next <= 100) return d_next / 10;                 /* 10..100m: 1..10 (10m) */
-    if (d_next < 400) return 10 + (d_next - 100) / 50;     /* 100..399m: 10..15 (50m) */
-    if (d_next < 600) return 16;                           /* 400..599m: 16 (400m) */
-    int idx = 17 + (d_next - 600) / 200;                   /* 600..2400m: 17..26 (200m) */
-    return (idx > 26) ? 26 : idx;                          /* >=2400m 封顶 26 (2.4km)，27+ 为空 */
+    for (int i = 1; i <= max_idx; i++) {
+        if (d_next <= DIST_TABLE[i]) {
+            int mid = DIST_TABLE[i - 1] + (DIST_TABLE[i] - DIST_TABLE[i - 1]) / 2;
+            return (d_next > mid) ? i : (i - 1);
+        }
+    }
+    return max_idx;
 }
 
-/* 米数 -> PSA EPreInstructionDistance（提取自原厂 libGAdaptor.so） */
+/* 米数 -> PSA EDistance2Instruction（<=2.4km，封顶 26） */
+static int map_dist_enum(int d_next)
+{
+    return lookup_dist_table(d_next, 26);
+}
+
+/* 米数 -> PSA EPreInstructionDistance（长距离预指令，最高 1025） */
 static int map_pre_dist_enum(int d_next)
 {
-    if (d_next <= 0) return 0;
-    if (d_next < 10) return 1;
-    if (d_next <= 100) return d_next / 10;                 /* 10..100m: 1..10 */
-    if (d_next < 400) return 10 + (d_next - 100) / 50;     /* 100..350m: 10..15 */
-    if (d_next < 600) return 16;                           /* 400m: 16 */
-    if (d_next <= 3000) return 17 + (d_next - 600) / 200;  /* 600..3000m: 17..29 (200m) */
-    if (d_next < 4000) return 29;                          /* 3000..3999m: 29 (3.0km) */
-    int idx = 30 + (d_next - 4000) / 1000;                 /* >=4000m: 30 (4.0km), 31 (5.0km), ... */
+    if (d_next <= 3000) return lookup_dist_table(d_next, 29);
+    if (d_next <= 4000) return (d_next > 3500) ? 30 : 29;
+    int km = (d_next + 499) / 1000; /* 4001..4500->4(30), 4501..5500->5(31) */
+    int idx = 26 + km;
     return (idx > 1025) ? 1025 : idx;
 }
 
@@ -209,7 +240,9 @@ int nacu06_nav_main(int argc, char **argv)
     ros_ctor(ros, svc);
     if (zoom_ctor) zoom_ctor(zoom, svc);
     if (n2z_ctor) n2z_ctor(n2z, svc);
-    dprintf(2, "nacu06-nav-cn: initialized (info_pre=%p)\n", (void *)info_pre);
+    card_mode_t card_mode = parse_card_mode(argc, argv);
+    dprintf(2, "nacu06-nav-cn: initialized (info_pre=%p, card_mode=%s)\n",
+            (void *)info_pre, card_mode == CARD_MODE_SHORT ? "short" : "long");
 
     int was_active = 0;
     int was_zoom = -1;
@@ -230,8 +263,9 @@ int nacu06_nav_main(int argc, char **argv)
             int d_next = (int)st.dist_next_m;
 
             int dist_enum = map_dist_enum(d_next);
-            /* 导航中始终使用 NavZoomMsg/Nav2ZoomMsg，保证路名全程显示（距下个路口 >2.4km 时距离封顶 2.4km） */
-            int use_zoom = 1;
+            /* <=2.4km 使用 NavZoomMsg 显示路名+距离；>2.4km 按 CARD_MODE 切远距离预指令(long)或原厂罗盘(short) */
+            int use_zoom = (d_next <= 2400);
+            int show_pre = (!use_zoom && card_mode == CARD_MODE_LONG);
 
             if (info_init) info_init(info);
             if (info_st) info_st(info, 1);
@@ -241,8 +275,8 @@ int nacu06_nav_main(int argc, char **argv)
             if (info_hr) info_hr(info, (unsigned char)arr_tm.tm_hour);
             if (info_mn) info_mn(info, (unsigned char)arr_tm.tm_min);
             if (info_dt) info_dt(info, dist_km);
-            if (info_pre_pic) info_pre_pic(info, use_zoom ? 0 : picto);
-            if (info_pre) info_pre(info, use_zoom ? 0 : map_pre_dist_enum(d_next));
+            if (info_pre_pic) info_pre_pic(info, show_pre ? picto : 0);
+            if (info_pre) info_pre(info, show_pre ? map_pre_dist_enum(d_next) : 0);
             info_send(info);
 
             if (use_zoom) {
@@ -277,7 +311,7 @@ int nacu06_nav_main(int argc, char **argv)
                     qstr_dtor(&qstr);
                 }
             } else {
-                /* > 2.4km: hide turn card & compass, show InfoNavMsg pre-instruction picto + distance */
+                /* >2.4km: 隐藏放大转向卡片；long 模式持续压制罗盘，short 模式放行原厂罗盘 */
                 if (!was_active || was_zoom != 0) {
                     if (zoom_ctor && zoom_send) {
                         if (zoom_init) zoom_init(zoom);
@@ -289,6 +323,8 @@ int nacu06_nav_main(int argc, char **argv)
                         if (n2z_st) n2z_st(n2z, 0);
                         n2z_send(n2z);
                     }
+                }
+                if (card_mode == CARD_MODE_LONG) {
                     if (ros_init) ros_init(ros);
                     if (ros_st) ros_st(ros, 0);
                     ros_send(ros);

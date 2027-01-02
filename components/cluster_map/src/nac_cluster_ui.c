@@ -149,6 +149,7 @@ typedef struct {
 typedef struct {
     Rect boxes[4]; /* 0: SRC_FULL, 1: CARPLAY_PICTURE, 2: SRC_WINDOW, 3: SRC_POPUP */
     int enabled;
+    int card_mode; /* 0: long, 1: short */
     int full_height;
     int popup_enabled;
     int carplay_w;
@@ -165,10 +166,13 @@ typedef struct {
     Rect orig_pic;
 } ClusterCfg;
 
-/* Tab 0..4 对应配置项：
- *   0: CARPLAY_PW/PH（物理尺寸）, 1: SRC_FULL, 2: CARPLAY_PICTURE, 3: SRC_WINDOW, 4: FULL_HEIGHT
+/* Tab 0..5 对应配置项：
+ *   0: 基础配置（投屏开关、卡片模式）, 1: CARPLAY_PW/PH（物理尺寸）,
+ *   2: SRC_FULL, 3: CARPLAY_PICTURE, 4: SRC_WINDOW, 5: FULL_HEIGHT
  * 注：L_TAB_FONT_SCALE / L_TAB_IMG_SCALE 为 cn_labels.h 中保留的旧贴图符号名。 */
-static const CnLabel *TAB_LABELS[5] = {&L_TAB_FONT_SCALE, &L_TAB_IMG_SCALE, &L_TAB_POS, &L_TAB_WIN, &L_TAB_H};
+static const CnLabel *TAB_LABELS[6] = {
+    &L_TAB_BASIC, &L_TAB_FONT_SCALE, &L_TAB_IMG_SCALE, &L_TAB_POS, &L_TAB_WIN, &L_TAB_H
+};
 static uint16_t backbuf[UI_W * UI_H];
 static volatile sig_atomic_t stop_req = 0;
 static void on_sig(int sig) { (void)sig; stop_req = 1; }
@@ -257,12 +261,42 @@ static void draw_btn(int x, int y, int w, int h, const char *label, uint16_t bg,
     draw_text(x + (w - tw) / 2, y + (h - th) / 2, label, scale, C_TEXT);
 }
 
+static void draw_toggle_switch(int x, int y, int w, int h, int on) {
+    uint16_t track = on ? C_GREEN : RGB565(72, 78, 88);
+    uint16_t rim = on ? RGB565(100, 220, 130) : C_BORDER;
+    fill_rect(x, y, w, h, track);
+    draw_border(x, y, w, h, 2, rim);
+
+    int pad = 6;
+    int kw = w / 2 - pad * 2;
+    int kh = h - pad * 2;
+    int ky = y + pad;
+    int kx = on ? (x + w - pad - kw) : (x + pad);
+    uint16_t knob = on ? RGB565(240, 246, 252) : RGB565(192, 200, 210);
+    fill_rect(kx, ky, kw, kh, knob);
+    draw_border(kx, ky, kw, kh, 1, C_BORDER);
+
+    int gx = kx + kw / 2 - 8;
+    int gy = ky + (kh - 22) / 2;
+    for (int i = 0; i < 3; i++) {
+        fill_rect(gx + i * 7, gy, 2, 22, RGB565(145, 155, 165));
+    }
+
+    const char *lbl = on ? "ON" : "OFF";
+    int scale = 3;
+    int tw = (int)strlen(lbl) * 8 * scale;
+    int th = 8 * scale;
+    int half_x = on ? x : (x + w / 2);
+    draw_text(half_x + (w / 2 - tw) / 2, y + (h - th) / 2, lbl, scale, C_TEXT);
+}
+
 static void cfg_defaults(ClusterCfg *c) {
     c->boxes[0] = (Rect){0, 0, 800, 330};
     c->boxes[1] = (Rect){113, 212, 340, 123};
     c->boxes[2] = (Rect){120, 80, 560, 342};
     c->boxes[3] = (Rect){184, 62, 432, 354};
     c->enabled = 1;
+    c->card_mode = 0;
     c->full_height = 354;
     c->popup_enabled = 1;
     c->carplay_w = 800;
@@ -288,6 +322,8 @@ static int parse_cfg(const char *path, ClusterCfg *c) {
         if (line[0] == '#' || line[0] == '\n') continue;
         int a, b, d, e;
         if (sscanf(line, "CLUSTER_MAP_ENABLED=%d", &a) == 1) c->enabled = (a != 0);
+        else if (strncmp(line, "CARD_MODE=short", 15) == 0) c->card_mode = 1;
+        else if (strncmp(line, "CARD_MODE=long", 14) == 0) c->card_mode = 0;
         else if (sscanf(line, "CARPLAY_W=%d", &a) == 1) c->carplay_w = a;
         else if (sscanf(line, "CARPLAY_H=%d", &a) == 1) c->carplay_h = a;
         else if (sscanf(line, "CARPLAY_SCALE=%d", &a) == 1) c->carplay_scale = a;
@@ -366,10 +402,15 @@ static int write_cfg(const ClusterCfg *c) {
     if (!out) { fclose(in); return -1; }
     char line[512];
     int wrote_enabled = 0;
+    int wrote_card_mode = 0;
     while (fgets(line, sizeof(line), in)) {
         if (strncmp(line, "CLUSTER_MAP_ENABLED=", 20) == 0) {
             fprintf(out, "CLUSTER_MAP_ENABLED=%d\n", c->enabled ? 1 : 0);
             wrote_enabled = 1;
+        }
+        else if (strncmp(line, "CARD_MODE=", 10) == 0) {
+            fprintf(out, "CARD_MODE=%s\n", c->card_mode ? "short" : "long");
+            wrote_card_mode = 1;
         }
         else if (strncmp(line, "CARPLAY_W=", 10) == 0) fprintf(out, "CARPLAY_W=%d\n", c->carplay_w);
         else if (strncmp(line, "CARPLAY_H=", 10) == 0) fprintf(out, "CARPLAY_H=%d\n", c->carplay_h);
@@ -384,6 +425,7 @@ static int write_cfg(const ClusterCfg *c) {
         else fputs(line, out);
     }
     if (!wrote_enabled) fprintf(out, "CLUSTER_MAP_ENABLED=%d\n", c->enabled ? 1 : 0);
+    if (!wrote_card_mode) fprintf(out, "CARD_MODE=%s\n", c->card_mode ? "short" : "long");
     fclose(in);
     fflush(out);
     fsync(fileno(out));
@@ -437,12 +479,10 @@ static void render_ui(uint8_t *fb_mem, uint32_t stride, const ClusterCfg *c, int
     fill_rect(0, 0, UI_W, UI_H, C_BG);
     fill_rect(0, 0, UI_W, 64, C_HEADER);
     draw_cn(20, (64 - L_TITLE.h) / 2, &L_TITLE, C_TEXT);
-    draw_cn_btn(488, 6, 420, 52, c->enabled ? &L_MASTER_ON : &L_MASTER_OFF, c->enabled ? C_GREEN : C_RED);
-    draw_border(488, 6, 420, 52, 2, c->enabled ? RGB565(120, 255, 160) : RGB565(255, 160, 160));
 
-    /* 5 Tabs */
-    for (int i = 0; i < 5; i++) {
-        draw_cn_btn(16 + i * 252, 76, 240, 56, TAB_LABELS[i], (i == tab) ? C_TAB_ON : C_TAB_OFF);
+    /* 6 Tabs */
+    for (int i = 0; i < 6; i++) {
+        draw_cn_btn(16 + i * 210, 76, 198, 56, TAB_LABELS[i], (i == tab) ? C_TAB_ON : C_TAB_OFF);
     }
 
     /* Left Panel: Preview + Info */
@@ -453,17 +493,22 @@ static void render_ui(uint8_t *fb_mem, uint32_t stride, const ClusterCfg *c, int
     fill_rect(cx, cy, cw, ch, C_CANVAS);
     draw_border(cx, cy, cw, ch, 1, C_BORDER);
 
-    int bidx = (tab >= 1 && tab <= 3) ? (tab - 1) : -1;
+    int bidx = (tab >= 2 && tab <= 4) ? (tab - 2) : -1;
     int max_w = (bidx == 1) ? c->carplay_w : 800;
     int max_h = (bidx == 1) ? c->carplay_h : 480;
     if (tab == 0) {
+        draw_cn(cx + 28, cy + 32, c->enabled ? &L_MASTER_ON : &L_MASTER_OFF, c->enabled ? RGB565(120, 255, 160) : RGB565(255, 140, 140));
+        draw_cn(cx + 28, cy + 88, c->card_mode ? &L_CARD_SHORT : &L_CARD_LONG, C_BTN_HI);
+        draw_cn(cx + 28, cy + 150, &L_TIP_LONG, C_MUTED);
+        draw_cn(cx + 28, cy + 186, &L_TIP_SHORT, C_MUTED);
+    } else if (tab == 1) {
         char pw_s[40], ph_s[40];
         snprintf(pw_s, sizeof(pw_s), "PW: %d mm", c->carplay_pw);
         snprintf(ph_s, sizeof(ph_s), "PH: %d mm", c->carplay_ph);
         draw_text(cx + 36, cy + 54, pw_s, 3, C_BTN_HI);
         draw_text(cx + 36, cy + 124, ph_s, 3, C_BTN_HI);
         draw_cn(28, 408, &L_SCALE_TIP1, C_TEXT);
-    } else if (tab == 4) {
+    } else if (tab == 5) {
         int py = c->full_height * ch / 480;
         fill_rect(cx, cy, cw, py, RGB565(31, 111, 235));
     } else {
@@ -480,9 +525,9 @@ static void render_ui(uint8_t *fb_mem, uint32_t stride, const ClusterCfg *c, int
     }
 
     char info[64];
-    if (tab == 0) {
-        /* info already drawn inside tab == 0 above */
-    } else if (tab == 4) {
+    if (tab == 0 || tab == 1) {
+        /* info already drawn inside tab == 0 / tab == 1 above */
+    } else if (tab == 5) {
         draw_cn(32, 412, &L_FULL_H_LBL, C_TEXT);
         snprintf(info, sizeof(info), "%d", c->full_height);
         draw_text(32 + L_FULL_H_LBL.w + 10, 416, info, 3, C_TEXT);
@@ -501,11 +546,22 @@ static void render_ui(uint8_t *fb_mem, uint32_t stride, const ClusterCfg *c, int
         draw_text(28 + L_RES_INFO.w + 8, 454, mlabel, 2, C_MUTED);
     }
 
-    /* Right Panel: Directional D-Pad + Size Controls */
+    /* Right Panel: Controls */
     fill_rect(488, 146, 776, 350, C_PANEL);
     draw_border(488, 146, 776, 350, 1, C_BORDER);
     (void)fast_step;
     if (tab == 0) {
+        fill_rect(512, 166, 728, 114, RGB565(40, 46, 54));
+        draw_border(512, 166, 728, 114, 1, C_BORDER);
+        draw_cn(536, 182, &L_HDR_CLUSTER_SW, C_TEXT);
+        draw_cn(536, 226, c->enabled ? &L_MASTER_ON : &L_MASTER_OFF,
+                c->enabled ? RGB565(120, 255, 160) : RGB565(255, 140, 140));
+        draw_toggle_switch(964, 184, 252, 78, c->enabled);
+
+        draw_cn(520, 308, &L_HDR_CARD_MODE, C_MUTED);
+        draw_cn_btn(520, 352, 344, 88, &L_MODE_LONG, (c->card_mode == 0) ? C_TAB_ON : C_BTN);
+        draw_cn_btn(888, 352, 344, 88, &L_MODE_SHORT, (c->card_mode == 1) ? C_AMBER : C_BTN);
+    } else if (tab == 1) {
         int is_max = (c->carplay_pw == 155 && c->carplay_ph == 93);
         int is_mid = (c->carplay_pw == 310 && c->carplay_ph == 186);
         int is_min = (c->carplay_pw == 640 && c->carplay_ph == 384);
@@ -519,7 +575,7 @@ static void render_ui(uint8_t *fb_mem, uint32_t stride, const ClusterCfg *c, int
         draw_cn_btn(702, 360, 166, 92, &L_PW_PLUS, C_BTN);
         draw_cn_btn(884, 360, 166, 92, &L_PH_MINUS, C_BTN);
         draw_cn_btn(1066, 360, 166, 92, &L_PH_PLUS, C_BTN);
-    } else if (tab == 4) {
+    } else if (tab == 5) {
         draw_cn(520, 174, &L_HEIGHT, C_TEXT);
         draw_cn_btn(540, 232, 320, 96, &L_H_PLUS, C_BTN);
         draw_cn_btn(884, 232, 320, 96, &L_H_MINUS, C_BTN);
@@ -605,6 +661,40 @@ static int restore_fb1_state(const struct fb_var_screeninfo *orig_opt) {
     close(fb);
     unlink(FB_ORIG_PATH);
     return 0;
+}
+
+static const CnLabel *apply_cfg_now(uint8_t *fb_mem, uint32_t stride,
+                                    ClusterCfg *c, int tab, int fast_step, int *wrote_ok) {
+    render_ui(fb_mem, stride, c, tab, fast_step, &L_APPLYING);
+    if (write_cfg(c) != 0) {
+        if (wrote_ok) *wrote_ok = 0;
+        return &L_WRITE_ERR;
+    }
+    if (wrote_ok) *wrote_ok = 1;
+    int pic_changed = (c->boxes[1].x != c->orig_pic.x || c->boxes[1].y != c->orig_pic.y ||
+                       c->boxes[1].w != c->orig_pic.w || c->boxes[1].h != c->orig_pic.h);
+    int need_dipo = (c->enabled != c->orig_enabled || pic_changed ||
+                     c->carplay_w != c->orig_w || c->carplay_h != c->orig_h ||
+                     c->carplay_scale != c->orig_scale || c->carplay_pw != c->orig_pw ||
+                     c->carplay_ph != c->orig_ph);
+    int rc = need_dipo
+        ? system("systemctl stop ovip-sys-conn-carplayapplication.service >/dev/null 2>&1; systemctl restart nac-cluster-cpdec.service nac-cluster-map.service oip-pi-dipo.service >/dev/null 2>&1; sleep 1; systemctl start ovip-sys-conn-carplayapplication.service >/dev/null 2>&1")
+        : system("systemctl restart nac-cluster-map.service >/dev/null 2>&1");
+    if (rc == 0) {
+        c->orig_enabled = c->enabled;
+        c->orig_w = c->carplay_w; c->orig_h = c->carplay_h; c->orig_scale = c->carplay_scale;
+        c->orig_pw = c->carplay_pw; c->orig_ph = c->carplay_ph; c->orig_pic = c->boxes[1];
+        return &L_APPLIED;
+    }
+    return &L_SVC_ERR;
+}
+
+static void drain_touch(int touch_fd, int *tid, int *cnt, uint64_t *last_click_ms) {
+    struct input_event ev;
+    while (read(touch_fd, &ev, sizeof(ev)) == sizeof(ev)) {}
+    for (int i = 0; i < 10; i++) tid[i] = -1;
+    *cnt = 0;
+    *last_click_ms = now_ms();
 }
 
 static void run_ui(int touch_fd) {
@@ -712,19 +802,38 @@ static void run_ui(int touch_fd) {
                 printf("UI TAP lx=%d ly=%d\n", lx, ly);
                 fflush(stdout);
                 status = NULL;
-                /* Header master switch */
-                if (in_rect(lx, ly, 488, 6, 420, 52)) {
-                    cfg.enabled = !cfg.enabled;
+                /* Tabs (6) */
+                for (int i = 0; i < 6; i++) {
+                    if (in_rect(lx, ly, 16 + i * 210, 76, 198, 56)) tab = i;
                 }
-                /* Tabs (5) */
-                for (int i = 0; i < 5; i++) {
-                    if (in_rect(lx, ly, 16 + i * 252, 76, 240, 56)) tab = i;
-                }
-                /* Directional D-Pad & Size Controls */
-                int bidx = (tab >= 1 && tab <= 3) ? (tab - 1) : -1;
+                /* Controls */
+                int bidx = (tab >= 2 && tab <= 4) ? (tab - 2) : -1;
                 int sx_step = (bidx == 1) ? 2 : 8;
                 int sy_step = 2;
                 if (tab == 0) {
+                    if (in_rect(lx, ly, 512, 166, 728, 114)) {
+                        int prev = cfg.enabled;
+                        int wrote_ok = 0;
+                        cfg.enabled = !cfg.enabled;
+                        status = apply_cfg_now(fb_mem, fix.line_length, &cfg, tab, fast_step, &wrote_ok);
+                        if (!wrote_ok) cfg.enabled = prev;
+                        drain_touch(touch_fd, tid, &cnt, &last_click_ms);
+                    } else if (in_rect(lx, ly, 520, 352, 344, 88) && cfg.card_mode != 0) {
+                        int prev = cfg.card_mode;
+                        int wrote_ok = 0;
+                        cfg.card_mode = 0;
+                        status = apply_cfg_now(fb_mem, fix.line_length, &cfg, tab, fast_step, &wrote_ok);
+                        if (!wrote_ok) cfg.card_mode = prev;
+                        drain_touch(touch_fd, tid, &cnt, &last_click_ms);
+                    } else if (in_rect(lx, ly, 888, 352, 344, 88) && cfg.card_mode != 1) {
+                        int prev = cfg.card_mode;
+                        int wrote_ok = 0;
+                        cfg.card_mode = 1;
+                        status = apply_cfg_now(fb_mem, fix.line_length, &cfg, tab, fast_step, &wrote_ok);
+                        if (!wrote_ok) cfg.card_mode = prev;
+                        drain_touch(touch_fd, tid, &cnt, &last_click_ms);
+                    }
+                } else if (tab == 1) {
                     if (in_rect(lx, ly, 520, 160, 226, 58)) { cfg.carplay_pw = 155; cfg.carplay_ph = 93; }
                     else if (in_rect(lx, ly, 763, 160, 226, 58)) { cfg.carplay_pw = 310; cfg.carplay_ph = 186; }
                     else if (in_rect(lx, ly, 1006, 160, 226, 58)) { cfg.carplay_pw = 640; cfg.carplay_ph = 384; }
@@ -734,7 +843,7 @@ static void run_ui(int touch_fd) {
                     else if (in_rect(lx, ly, 702, 360, 166, 92)) { cfg.carplay_pw += 10; clamp_rect(5, &cfg); }
                     else if (in_rect(lx, ly, 884, 360, 166, 92)) { cfg.carplay_ph -= 10; clamp_rect(5, &cfg); }
                     else if (in_rect(lx, ly, 1066, 360, 166, 92)) { cfg.carplay_ph += 10; clamp_rect(5, &cfg); }
-                } else if (tab == 4) {
+                } else if (tab == 5) {
                     if (in_rect(lx, ly, 540, 232, 320, 96)) { cfg.full_height += sy_step; clamp_rect(4, &cfg); }
                     else if (in_rect(lx, ly, 884, 232, 320, 96)) { cfg.full_height -= sy_step; clamp_rect(4, &cfg); }
                 } else if (bidx == 0) {
@@ -765,24 +874,8 @@ static void run_ui(int touch_fd) {
                 }
                 /* Bottom Bar */
                 if (in_rect(lx, ly, 16, 512, 456, 72)) {
-                    render_ui(fb_mem, fix.line_length, &cfg, tab, fast_step, &L_APPLYING);
-                    if (write_cfg(&cfg) == 0) {
-                        int pic_changed = (cfg.boxes[1].x != cfg.orig_pic.x || cfg.boxes[1].y != cfg.orig_pic.y || cfg.boxes[1].w != cfg.orig_pic.w || cfg.boxes[1].h != cfg.orig_pic.h);
-                        int need_dipo = (cfg.enabled != cfg.orig_enabled || pic_changed || cfg.carplay_w != cfg.orig_w || cfg.carplay_h != cfg.orig_h || cfg.carplay_scale != cfg.orig_scale || cfg.carplay_pw != cfg.orig_pw || cfg.carplay_ph != cfg.orig_ph);
-                        int rc = need_dipo
-                            ? system("systemctl stop ovip-sys-conn-carplayapplication.service >/dev/null 2>&1; systemctl restart nac-cluster-cpdec.service nac-cluster-map.service oip-pi-dipo.service >/dev/null 2>&1; sleep 1; systemctl start ovip-sys-conn-carplayapplication.service >/dev/null 2>&1")
-                            : system("systemctl restart nac-cluster-map.service >/dev/null 2>&1");
-                        if (rc == 0) {
-                            cfg.orig_enabled = cfg.enabled;
-                            cfg.orig_w = cfg.carplay_w; cfg.orig_h = cfg.carplay_h; cfg.orig_scale = cfg.carplay_scale;
-                            cfg.orig_pw = cfg.carplay_pw; cfg.orig_ph = cfg.carplay_ph; cfg.orig_pic = cfg.boxes[1];
-                            status = &L_APPLIED;
-                        } else {
-                            status = &L_SVC_ERR;
-                        }
-                    } else {
-                        status = &L_WRITE_ERR;
-                    }
+                    status = apply_cfg_now(fb_mem, fix.line_length, &cfg, tab, fast_step, NULL);
+                    drain_touch(touch_fd, tid, &cnt, &last_click_ms);
                 } else if (in_rect(lx, ly, 488, 512, 380, 72)) {
                     if (parse_cfg(BAK_PATH, &cfg) < 0) cfg_defaults(&cfg);
                     status = &L_RESET_OK;

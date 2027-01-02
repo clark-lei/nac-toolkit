@@ -122,7 +122,7 @@ class NacTab(QWidget):
         grid = QGridLayout(cards_host)
         grid.setContentsMargins(0, 0, 4, 0)
         grid.setSpacing(8)
-        visible_specs = [(key, spec) for key, spec in COMPONENTS.items() if key not in {"camera", "themes", "carplay_media", "wifi_route"}]
+        visible_specs = [(key, spec) for key, spec in COMPONENTS.items() if key not in {"camera", "themes", "wifi_route"}]
         for idx, (key, spec) in enumerate(visible_specs):
             card = ComponentCard(spec)
             card.sig_action.connect(self._on_card_action)
